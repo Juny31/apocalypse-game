@@ -26,6 +26,7 @@ canvas{display:block;margin:0 auto}
 .qz-expl{margin-top:10px;padding:10px 14px;border-radius:10px;font-size:.82rem;line-height:1.4;max-width:420px;text-align:center}
 .qz-expl.ok{background:rgba(57,255,20,.08);border:1px solid rgba(57,255,20,.2);color:var(--green)}
 .qz-expl.ko{background:rgba(255,45,117,.08);border:1px solid rgba(255,45,117,.2);color:var(--pink)}
+.qz-ref{margin-top:8px;font-size:1.05rem;font-weight:bold;color:var(--cyan)}
 /* BACK LINK */
 .back-link{position:fixed;bottom:8px;left:50%;transform:translateX(-50%);font-size:.7rem;color:#5a5a8a;text-decoration:none;z-index:5;border-bottom:1px solid rgba(255,255,255,.08);padding-bottom:2px}
 </style>
@@ -56,6 +57,58 @@ const CHAPS=[
 {id:17,t:"La grande prostituée",e:"🍷"},{id:18,t:"Chute de Babylone",e:"🏙️"},
 {id:19,t:"Noces de l'Agneau",e:"👰"},{id:20,t:"Millénium et jugement",e:"⛓️"},
 {id:21,t:"Nouvelle Jérusalem",e:"🌍"},{id:22,t:"Retour de Christ",e:"⭐"}
+];
+
+// ===== CHAPTER SUMMARIES (Louis Segond 1910) =====
+const CHAP_SUMMARIES=[
+"Jean, exilé à Patmos, reçoit une vision du Christ glorifié au milieu de sept chandeliers d'or, tenant sept étoiles dans sa main droite.",
+"Lettres aux Églises d'Éphèse, Smyrne, Pergame et Thyatire — exhortations, reproches et promesses au vainqueur.",
+"Lettres aux Églises de Sardes, Philadelphie et Laodicée — appels à la fidélité et à la repentance.",
+"Jean voit un trône dans le ciel, entouré de vingt-quatre vieillards et de quatre êtres vivants qui adorent Dieu sans cesse.",
+"Un livre scellé de sept sceaux apparaît ; seul l'Agneau immolé est digne de l'ouvrir, et toute la création l'adore.",
+"L'Agneau ouvre six sceaux : quatre cavaliers, les martyrs sous l'autel, et un grand tremblement de terre.",
+"144 000 serviteurs de Dieu sont scellés des douze tribus, et une grande foule en robes blanches se tient devant le trône.",
+"Le septième sceau est ouvert : silence au ciel, puis quatre des sept anges sonnent de la trompette, frappant la terre.",
+"La cinquième trompette libère des sauterelles de l'abîme ; la sixième libère quatre anges liés à l'Euphrate.",
+"Un ange puissant descend du ciel avec un petit livre ouvert ; Jean le mange — doux dans la bouche, amer dans le ventre.",
+"Deux témoins prophétisent 1260 jours, sont tués par la bête, puis ressuscitent. La septième trompette retentit.",
+"Une femme revêtue du soleil enfante un fils ; le dragon est précipité du ciel et poursuit la femme.",
+"Une bête monte de la mer avec dix cornes ; une seconde bête monte de la terre et impose la marque 666.",
+"L'Agneau sur la montagne de Sion avec les 144 000 ; trois anges annoncent le jugement ; la moisson de la terre.",
+"Les vainqueurs de la bête chantent le cantique de Moïse ; sept anges reçoivent les sept coupes de la colère de Dieu.",
+"Les sept coupes sont versées sur la terre : ulcères, mer de sang, fleuves de sang, chaleur, ténèbres, Euphrate asséché, Harmaguédon.",
+"La grande prostituée assise sur la bête écarlate aux sept têtes ; les dix cornes se retournent contre elle.",
+"Babylone la grande est tombée ! Les rois et marchands pleurent sa destruction ; le ciel se réjouit.",
+"Le ciel célèbre les noces de l'Agneau ; Christ apparaît sur un cheval blanc, suivi des armées célestes.",
+"Satan est lié pour mille ans ; les fidèles règnent avec Christ ; Satan est relâché puis jeté dans l'étang de feu.",
+"Nouveaux cieux, nouvelle terre, la Jérusalem céleste descend ; Dieu essuie toute larme, plus de mort ni de douleur.",
+"Le fleuve de vie et l'arbre de vie dans la cité ; Jésus dit : « Je viens bientôt. » Amen, viens Seigneur Jésus !"
+];
+
+// ===== VERSE COLLECTIBLES DATA =====
+const CHAP_VERSES=[
+[{ref:"Ap 1:8",text:"Je suis l'Alpha et l'Oméga"},{ref:"Ap 1:17",text:"Ne crains point ! Je suis le premier et le dernier"},{ref:"Ap 1:3",text:"Heureux celui qui lit les paroles de la prophétie"}],
+[{ref:"Ap 2:4",text:"Tu as abandonné ton premier amour"},{ref:"Ap 2:10",text:"Sois fidèle jusqu'à la mort"},{ref:"Ap 2:17",text:"Je donnerai de la manne cachée"}],
+[{ref:"Ap 3:8",text:"J'ai mis devant toi une porte ouverte"},{ref:"Ap 3:15",text:"Tu n'es ni froid ni bouillant"},{ref:"Ap 3:20",text:"Je me tiens à la porte et je frappe"}],
+[{ref:"Ap 4:8",text:"Saint, saint, saint est le Seigneur"},{ref:"Ap 4:11",text:"Tu es digne de recevoir la gloire"}],
+[{ref:"Ap 5:5",text:"Le lion de Juda a vaincu"},{ref:"Ap 5:9",text:"Tu es digne de prendre le livre"},{ref:"Ap 5:12",text:"L'Agneau est digne de recevoir puissance et richesse"}],
+[{ref:"Ap 6:2",text:"Il sortit en vainqueur pour vaincre"},{ref:"Ap 6:10",text:"Jusques à quand, Maître saint ?"},{ref:"Ap 6:17",text:"Le grand jour de sa colère est venu"}],
+[{ref:"Ap 7:3",text:"Ne faites point de mal à la terre"},{ref:"Ap 7:14",text:"Ils ont lavé leurs robes dans le sang de l'Agneau"},{ref:"Ap 7:17",text:"Dieu essuiera toute larme de leurs yeux"}],
+[{ref:"Ap 8:1",text:"Il y eut un silence d'environ une demi-heure"},{ref:"Ap 8:13",text:"Malheur, malheur aux habitants de la terre !"}],
+[{ref:"Ap 9:6",text:"Les hommes chercheront la mort et ne la trouveront pas"},{ref:"Ap 9:20",text:"Ils ne se repentirent pas"}],
+[{ref:"Ap 10:9",text:"Prends-le et avale-le"},{ref:"Ap 10:6",text:"Il n'y aura plus de temps"}],
+[{ref:"Ap 11:3",text:"Mes deux témoins prophétiseront 1260 jours"},{ref:"Ap 11:15",text:"Le royaume du monde est à notre Seigneur"},{ref:"Ap 11:17",text:"Tu as saisi ta grande puissance et tu as régné"}],
+[{ref:"Ap 12:9",text:"Le grand dragon, le serpent ancien, fut précipité"},{ref:"Ap 12:11",text:"Ils l'ont vaincu par le sang de l'Agneau"},{ref:"Ap 12:17",text:"Il alla faire la guerre au reste de sa postérité"}],
+[{ref:"Ap 13:8",text:"L'Agneau immolé depuis la fondation du monde"},{ref:"Ap 13:18",text:"Son nombre est 666"},{ref:"Ap 13:10",text:"C'est la persévérance et la foi des saints"}],
+[{ref:"Ap 14:7",text:"Craignez Dieu et donnez-lui gloire"},{ref:"Ap 14:13",text:"Heureux les morts qui meurent dans le Seigneur"},{ref:"Ap 14:15",text:"L'heure de moissonner est venue"}],
+[{ref:"Ap 15:3",text:"Grandes et admirables sont tes œuvres"},{ref:"Ap 15:4",text:"Qui ne craindrait ton nom ?"}],
+[{ref:"Ap 16:15",text:"Heureux celui qui veille et garde ses vêtements"},{ref:"Ap 16:17",text:"C'en est fait !"}],
+[{ref:"Ap 17:14",text:"L'Agneau les vaincra, car il est le Seigneur des seigneurs"},{ref:"Ap 17:5",text:"Babylone la grande, la mère des impudiques"}],
+[{ref:"Ap 18:2",text:"Elle est tombée, Babylone la grande !"},{ref:"Ap 18:4",text:"Sortez du milieu d'elle, mon peuple"},{ref:"Ap 18:20",text:"Ciel, réjouis-toi sur elle !"}],
+[{ref:"Ap 19:6",text:"Alléluia ! Le Seigneur notre Dieu tout-puissant est entré dans son règne"},{ref:"Ap 19:16",text:"Roi des rois et Seigneur des seigneurs"},{ref:"Ap 19:9",text:"Heureux ceux qui sont appelés au festin de noces"}],
+[{ref:"Ap 20:6",text:"Heureux et saints ceux qui ont part à la première résurrection"},{ref:"Ap 20:12",text:"Les morts furent jugés selon leurs œuvres"}],
+[{ref:"Ap 21:4",text:"Il essuiera toute larme ; la mort ne sera plus"},{ref:"Ap 21:5",text:"Voici, je fais toutes choses nouvelles"},{ref:"Ap 21:6",text:"C'est fait ! Je suis l'Alpha et l'Oméga"}],
+[{ref:"Ap 22:13",text:"Je suis l'Alpha et l'Oméga, le premier et le dernier"},{ref:"Ap 22:20",text:"Oui, je viens bientôt. Amen !"},{ref:"Ap 22:17",text:"Que celui qui a soif vienne"}]
 ];
 
 // ===== QUESTIONS DATA =====
@@ -183,6 +236,8 @@ let groundOff=0;
 let countNum=0,countTimer=0;
 let transTimer=0,transChap=null;
 let shakeX=0,shakeTimer=0;
+let versePopups=[];
+let nextVerseDist=0;
 
 // Save
 let save=lsGet('apoc_r2')||{hi:0,runs:0,bestZone:0};
@@ -205,6 +260,7 @@ function spawnObstacle(type){
   if(type==='high'){o.w=25*SCALE;o.h=35*SCALE;o.y=GROUND_Y-o.h;}
   else if(type==='low'){o.w=40*SCALE;o.h=25*SCALE;o.y=GROUND_Y-65*SCALE;}
   else if(type==='gate'){o.w=15*SCALE;o.h=80*SCALE;o.y=GROUND_Y-o.h;o.glow=0;}
+  else if(type==='verse'){o.w=20*SCALE;o.h=20*SCALE;o.y=GROUND_Y-35*SCALE;o.glow=0;}
   return o;
 }
 
@@ -275,7 +331,7 @@ function startGame(endless){
   lives=3;score=0;combo=0;dist=0;speed=3*SCALE;
   zone=0;qIdx=0;qPool=[];
   playerY=GROUND_Y;velY=0;isSliding=false;isJumping=false;isCrashing=false;
-  obstacles=[];nextObstTime=60;quizAfter=800+Math.random()*400;
+  obstacles=[];nextObstTime=60;quizAfter=800+Math.random()*400;nextVerseDist=300+Math.random()*200;versePopups=[];
   runFrame=0;runTimer=0;crashTimer=0;
   state=ST.COUNTDOWN;countNum=3;countTimer=50;
 }
@@ -300,7 +356,7 @@ function buildQuizPool(){
   }
   qIdx=0;quizCorrectInZone=0;quizTotalInZone=0;
   // Show transition
-  transChap=ch;transTimer=90;state=ST.TRANSITION;
+  transChap=ch;transTimer=150;state=ST.TRANSITION;
   return true;
 }
 
@@ -367,7 +423,14 @@ function answerQuiz(ans){
 
   // Show explanation
   const expl=q.e||'';
-  document.getElementById('qz-fb').innerHTML='<div class="qz-expl '+(correct?'ok':'ko')+'">'+(correct?'✓ ':'✗ ')+expl+'</div>';
+  if(correct){
+    document.getElementById('qz-fb').innerHTML='<div class="qz-expl ok">✓ '+expl+'</div>';
+  }else{
+    // Extract reference from explanation (typically in parentheses at the end)
+    const refMatch=expl.match(/\(([^)]*\d+[^)]*)\)/);
+    const refText=refMatch?refMatch[1]:'';
+    document.getElementById('qz-fb').innerHTML='<div class="qz-expl ko">✗ '+expl+(refText?'<div class="qz-ref">📖 '+refText+'</div>':'')+'</div>';
+  }
 
   if(correct){
     combo++;quizCorrectInZone++;
@@ -386,11 +449,12 @@ function answerQuiz(ans){
     }
   }
   quizTotalInZone++;
+  const delay=correct?1800:3000;
   setTimeout(function(){
     document.getElementById('quiz-overlay').classList.remove('show');
     qIdx++;
     showNextQuiz();
-  },1800);
+  },delay);
 }
 // Make global
 window.answerQuiz=answerQuiz;
@@ -466,28 +530,179 @@ function drawPlayer(){
   cx.shadowBlur=0;
 }
 
+function drawThemedObstacle(o,type){
+  const z=zone||1;
+  const mx=o.x,my=o.y,mw=o.w,mh=o.h;
+  const isHigh=(type==='high');
+  // Helper: draw a simple triangle
+  function tri(x1,y1,x2,y2,x3,y3,col){cx.fillStyle=col;cx.beginPath();cx.moveTo(x1,y1);cx.lineTo(x2,y2);cx.lineTo(x3,y3);cx.closePath();cx.fill();}
+  function circ(cx2,cy2,r,col){cx.fillStyle=col;cx.beginPath();cx.arc(cx2,cy2,r,0,Math.PI*2);cx.fill();}
+
+  if(z===1){
+    // Patmos: candelabra (gold)
+    cx.fillStyle='#d4a017';cx.fillRect(mx+mw*0.4,my+mh*0.3,mw*0.2,mh*0.7);
+    cx.fillStyle='#ffe600';cx.fillRect(mx,my+mh*0.25,mw,mh*0.08);
+    for(let i=0;i<3;i++){cx.fillStyle='#ff8c00';circ(mx+mw*(0.15+i*0.35),my+mh*0.2,mw*0.1,'#ff8c00');}
+    cx.strokeStyle='#ffe600';cx.lineWidth=2;cx.strokeRect(mx,my,mw,mh);
+  }else if(z===2||z===3){
+    // Letters: scroll shape
+    cx.fillStyle='rgba(210,180,120,0.7)';cx.fillRect(mx+mw*0.1,my+mh*0.1,mw*0.8,mh*0.8);
+    cx.fillStyle='#8B7355';circ(mx+mw*0.1,my+mh*0.5,mw*0.12,'#8B7355');circ(mx+mw*0.9,my+mh*0.5,mw*0.12,'#8B7355');
+    cx.strokeStyle='#5a3a1a';cx.lineWidth=2;cx.strokeRect(mx+mw*0.15,my+mh*0.2,mw*0.7,mh*0.6);
+    cx.fillStyle='#5a3a1a';for(let i=0;i<3;i++)cx.fillRect(mx+mw*0.25,my+mh*(0.35+i*0.15),mw*0.5,2);
+  }else if(z===4){
+    // Throne: crown
+    cx.fillStyle='#ffe600';cx.fillRect(mx,my+mh*0.5,mw,mh*0.5);
+    tri(mx,my+mh*0.5,mx+mw*0.2,my,mx+mw*0.35,my+mh*0.5,'#ffe600');
+    tri(mx+mw*0.3,my+mh*0.5,mx+mw*0.5,my,mx+mw*0.7,my+mh*0.5,'#ffe600');
+    tri(mx+mw*0.65,my+mh*0.5,mx+mw*0.8,my,mx+mw,my+mh*0.5,'#ffe600');
+    circ(mx+mw*0.5,my+mh*0.65,mw*0.1,'#ff2d75');
+    cx.strokeStyle='#d4a017';cx.lineWidth=2;cx.strokeRect(mx,my+mh*0.5,mw,mh*0.5);
+  }else if(z===5){
+    // Lamb: lamb/book
+    cx.fillStyle='#f0e8d0';cx.fillRect(mx+mw*0.1,my+mh*0.15,mw*0.8,mh*0.7);
+    cx.fillStyle='#8B4513';cx.fillRect(mx+mw*0.45,my+mh*0.1,mw*0.1,mh*0.8);
+    cx.fillStyle='#ff2d75';cx.fillRect(mx+mw*0.3,my+mh*0.3,mw*0.15,mh*0.1);
+    cx.strokeStyle='#8B4513';cx.lineWidth=2;cx.strokeRect(mx+mw*0.1,my+mh*0.15,mw*0.8,mh*0.7);
+  }else if(z===6){
+    // Seals: horse silhouette
+    const colors=['#ffffff','#cc2222','#222222','#99aa88'];
+    const hc=colors[Math.floor(o.x)%4];
+    cx.fillStyle=hc;cx.fillRect(mx+mw*0.15,my+mh*0.3,mw*0.5,mh*0.4);
+    tri(mx+mw*0.65,my+mh*0.3,mx+mw*0.85,my+mh*0.1,mx+mw*0.65,my+mh*0.5,hc);
+    cx.fillRect(mx+mw*0.2,my+mh*0.7,mw*0.12,mh*0.3);cx.fillRect(mx+mw*0.5,my+mh*0.7,mw*0.12,mh*0.3);
+    cx.strokeStyle=hc==='#222222'?'#555':'#333';cx.lineWidth=2;cx.strokeRect(mx,my,mw,mh);
+  }else if(z===7){
+    // 144,000: angel wing
+    cx.fillStyle='rgba(255,255,255,0.6)';
+    tri(mx,my+mh,mx+mw*0.5,my,mx+mw*0.5,my+mh,'rgba(255,255,255,0.6)');
+    tri(mx+mw*0.5,my+mh,mx+mw*0.5,my,mx+mw,my+mh,'rgba(220,220,255,0.6)');
+    cx.strokeStyle='#aaccff';cx.lineWidth=2;cx.strokeRect(mx,my,mw,mh);
+  }else if(z===8||z===9){
+    // Trumpets: trumpet shape
+    cx.fillStyle='#d4a017';cx.fillRect(mx+mw*0.1,my+mh*0.4,mw*0.5,mh*0.2);
+    tri(mx+mw*0.6,my+mh*0.2,mx+mw*0.6,my+mh*0.8,mx+mw,my+mh*0.5,'#ffe600');
+    circ(mx+mw*0.1,my+mh*0.5,mw*0.08,'#d4a017');
+    cx.strokeStyle='#b8860b';cx.lineWidth=2;cx.strokeRect(mx,my,mw,mh);
+  }else if(z===10){
+    // Angel book
+    cx.fillStyle='#ffe600';cx.fillRect(mx+mw*0.15,my+mh*0.1,mw*0.7,mh*0.8);
+    cx.fillStyle='#d4a017';cx.fillRect(mx+mw*0.47,my+mh*0.05,mw*0.06,mh*0.9);
+    cx.strokeStyle='#b8860b';cx.lineWidth=2;cx.strokeRect(mx+mw*0.15,my+mh*0.1,mw*0.7,mh*0.8);
+  }else if(z===11){
+    // Witnesses: flame
+    cx.fillStyle='#ff4500';
+    tri(mx+mw*0.2,my+mh,mx+mw*0.5,my,mx+mw*0.8,my+mh,'#ff4500');
+    cx.fillStyle='#ffe600';
+    tri(mx+mw*0.3,my+mh,mx+mw*0.5,my+mh*0.3,mx+mw*0.7,my+mh,'#ffe600');
+    cx.strokeStyle='#ff6600';cx.lineWidth=2;cx.strokeRect(mx,my,mw,mh);
+  }else if(z===12){
+    // Dragon: tail/claw
+    cx.fillStyle='#cc0000';
+    tri(mx,my+mh,mx+mw*0.5,my,mx+mw,my+mh*0.5,'#cc0000');
+    tri(mx+mw*0.3,my+mh*0.5,mx+mw*0.7,my+mh*0.2,mx+mw,my+mh,'#880000');
+    cx.fillStyle='#ff4444';circ(mx+mw*0.6,my+mh*0.3,mw*0.08,'#ff4444');
+    cx.strokeStyle='#ff0000';cx.lineWidth=2;cx.strokeRect(mx,my,mw,mh);
+  }else if(z===13){
+    // Beasts: horn
+    cx.fillStyle='#6b3a6b';
+    tri(mx+mw*0.2,my+mh,mx+mw*0.5,my,mx+mw*0.8,my+mh,'#6b3a6b');
+    cx.fillStyle='#8b4a8b';cx.fillRect(mx+mw*0.3,my+mh*0.5,mw*0.4,mh*0.5);
+    cx.strokeStyle='#b44dff';cx.lineWidth=2;cx.strokeRect(mx,my,mw,mh);
+  }else if(z===14){
+    // Harvest: sickle
+    cx.fillStyle='#d4a017';cx.fillRect(mx+mw*0.4,my+mh*0.3,mw*0.15,mh*0.7);
+    cx.strokeStyle='#ffe600';cx.lineWidth=3;
+    cx.beginPath();cx.arc(mx+mw*0.6,my+mh*0.3,mw*0.35,Math.PI*0.8,Math.PI*1.7);cx.stroke();
+    cx.strokeStyle='#b8860b';cx.lineWidth=2;cx.strokeRect(mx,my,mw,mh);
+  }else if(z===15||z===16){
+    // Bowls/cups
+    cx.fillStyle='#8844aa';
+    cx.fillRect(mx+mw*0.15,my+mh*0.3,mw*0.7,mh*0.5);
+    tri(mx+mw*0.05,my+mh*0.3,mx+mw*0.95,my+mh*0.3,mx+mw*0.5,my+mh*0.1,'#8844aa');
+    cx.fillStyle='#aa66cc';cx.fillRect(mx+mw*0.35,my+mh*0.8,mw*0.3,mh*0.2);
+    cx.strokeStyle='#b44dff';cx.lineWidth=2;cx.strokeRect(mx,my,mw,mh);
+  }else if(z===17){
+    // Wine goblet
+    cx.fillStyle='#8b0000';
+    tri(mx+mw*0.15,my+mh*0.05,mx+mw*0.85,my+mh*0.05,mx+mw*0.5,my+mh*0.5,'#8b0000');
+    cx.fillRect(mx+mw*0.42,my+mh*0.5,mw*0.16,mh*0.3);
+    cx.fillRect(mx+mw*0.25,my+mh*0.8,mw*0.5,mh*0.15);
+    cx.fillStyle='#cc0000';circ(mx+mw*0.5,my+mh*0.25,mw*0.15,'#cc0000');
+    cx.strokeStyle='#ff2d75';cx.lineWidth=2;cx.strokeRect(mx,my,mw,mh);
+  }else if(z===18){
+    // Babylon: falling building
+    cx.fillStyle='#555';cx.fillRect(mx+mw*0.1,my+mh*0.2,mw*0.35,mh*0.8);
+    cx.fillStyle='#444';cx.fillRect(mx+mw*0.55,my+mh*0.35,mw*0.35,mh*0.65);
+    cx.fillStyle='#ff4500';circ(mx+mw*0.3,my+mh*0.7,mw*0.12,'#ff4500');
+    cx.fillStyle='#333';tri(mx+mw*0.1,my+mh*0.2,mx+mw*0.28,my+mh*0.05,mx+mw*0.45,my+mh*0.2,'#333');
+    cx.strokeStyle='#888';cx.lineWidth=2;cx.strokeRect(mx,my,mw,mh);
+  }else if(z===19){
+    // Wedding: sword
+    cx.fillStyle='#c0c0c0';cx.fillRect(mx+mw*0.42,my,mw*0.16,mh*0.7);
+    cx.fillStyle='#d4a017';cx.fillRect(mx+mw*0.2,my+mh*0.7,mw*0.6,mh*0.08);
+    cx.fillStyle='#8B4513';cx.fillRect(mx+mw*0.38,my+mh*0.78,mw*0.24,mh*0.22);
+    tri(mx+mw*0.42,my,mx+mw*0.5,my-mh*0.05,mx+mw*0.58,my,'#e0e0e0');
+    cx.strokeStyle='#c0c0c0';cx.lineWidth=2;cx.strokeRect(mx,my,mw,mh);
+  }else if(z===20){
+    // Millennium: chain
+    cx.strokeStyle='#888';cx.lineWidth=3;
+    for(let i=0;i<4;i++){
+      const cy2=my+mh*(0.15+i*0.22);
+      cx.beginPath();cx.ellipse(mx+mw*0.5,cy2,mw*0.3,mh*0.1,0,0,Math.PI*2);cx.stroke();
+    }
+    cx.strokeStyle='#aaa';cx.lineWidth=2;cx.strokeRect(mx,my,mw,mh);
+  }else if(z===21){
+    // New Jerusalem: gem/jewel
+    const gemColors=['#00ff88','#00ccff','#ff44aa','#ffe600','#aa66ff'];
+    cx.fillStyle=gemColors[Math.floor(o.x)%5];
+    cx.beginPath();cx.moveTo(mx+mw*0.5,my);cx.lineTo(mx+mw,my+mh*0.35);cx.lineTo(mx+mw*0.8,my+mh);cx.lineTo(mx+mw*0.2,my+mh);cx.lineTo(mx,my+mh*0.35);cx.closePath();cx.fill();
+    cx.strokeStyle='#ffffff';cx.lineWidth=2;cx.stroke();
+  }else if(z===22){
+    // Return: star
+    cx.fillStyle='#ffe600';
+    const scx=mx+mw*0.5,scy=my+mh*0.5,sr=Math.min(mw,mh)*0.45;
+    cx.beginPath();
+    for(let i=0;i<10;i++){
+      const a=-Math.PI/2+i*Math.PI/5;
+      const r=i%2===0?sr:sr*0.4;
+      if(i===0)cx.moveTo(scx+r*Math.cos(a),scy+r*Math.sin(a));
+      else cx.lineTo(scx+r*Math.cos(a),scy+r*Math.sin(a));
+    }
+    cx.closePath();cx.fill();
+    cx.strokeStyle='#d4a017';cx.lineWidth=2;cx.stroke();
+  }else{
+    // Fallback generic
+    cx.fillStyle=isHigh?'rgba(255,45,117,0.15)':'rgba(180,77,255,0.15)';
+    cx.fillRect(mx,my,mw,mh);
+    cx.strokeStyle=isHigh?'#ff2d75':'#b44dff';cx.lineWidth=2;cx.strokeRect(mx,my,mw,mh);
+  }
+}
+
 function drawObstacles(){
   for(const o of obstacles){
     if(o.type==='high'){
-      // Neon wall
-      cx.fillStyle='rgba(255,45,117,0.15)';
-      cx.fillRect(o.x,o.y,o.w,o.h);
-      cx.strokeStyle='#ff2d75';cx.lineWidth=2;
-      cx.strokeRect(o.x,o.y,o.w,o.h);
-      // Danger stripes
-      cx.fillStyle='rgba(255,45,117,0.4)';
-      for(let i=0;i<o.h;i+=8*SCALE){
-        cx.fillRect(o.x,o.y+i,o.w,3*SCALE);
-      }
+      drawThemedObstacle(o,'high');
     }else if(o.type==='low'){
-      // Overhead barrier
-      cx.fillStyle='rgba(180,77,255,0.15)';
-      cx.fillRect(o.x,o.y,o.w,o.h);
-      cx.strokeStyle='#b44dff';cx.lineWidth=2;
-      cx.strokeRect(o.x,o.y,o.w,o.h);
-      // Warning line
-      cx.fillStyle='rgba(180,77,255,0.5)';
-      cx.fillRect(o.x,o.y+o.h-2*SCALE,o.w,2*SCALE);
+      drawThemedObstacle(o,'low');
+    }else if(o.type==='verse'){
+      // Golden glowing verse collectible
+      o.glow=(o.glow||0)+0.08;
+      const gl=Math.sin(o.glow)*0.3+0.7;
+      cx.fillStyle='rgba(255,230,0,'+(0.15*gl)+')';
+      cx.beginPath();cx.arc(o.x+o.w/2,o.y+o.h/2,o.w*0.8,0,Math.PI*2);cx.fill();
+      // Star shape
+      cx.fillStyle='rgba(255,230,0,'+gl+')';
+      const scx2=o.x+o.w/2,scy2=o.y+o.h/2,sr2=o.w*0.4;
+      cx.beginPath();
+      for(let i=0;i<10;i++){
+        const a=-Math.PI/2+i*Math.PI/5;
+        const r=i%2===0?sr2:sr2*0.4;
+        if(i===0)cx.moveTo(scx2+r*Math.cos(a),scy2+r*Math.sin(a));
+        else cx.lineTo(scx2+r*Math.cos(a),scy2+r*Math.sin(a));
+      }
+      cx.closePath();cx.fill();
+      cx.strokeStyle='rgba(212,160,23,'+gl+')';cx.lineWidth=2;cx.stroke();
     }else if(o.type==='gate'){
       // Quiz gate — glowing portal
       o.glow=(o.glow+0.05)%6.28;
@@ -600,17 +815,38 @@ function drawCountdown(){
   cx.textAlign='left';
 }
 
+function wrapText(text,maxW){
+  const words=text.split(' ');
+  const lines=[];let line='';
+  for(const w of words){
+    const test=line?line+' '+w:w;
+    if(cx.measureText(test).width>maxW&&line){lines.push(line);line=w;}
+    else line=test;
+  }
+  if(line)lines.push(line);
+  return lines;
+}
+
 function drawTransition(){
   drawBG();
   cx.textAlign='center';
   const ch=transChap;
   cx.font=(40*SCALE)+'px sans-serif';
-  cx.fillText(ch.e,W/2,H/2-35*SCALE);
+  cx.fillText(ch.e,W/2,H/2-55*SCALE);
   cx.fillStyle='#b44dff';cx.font=(12*SCALE)+'px sans-serif';
-  cx.fillText('ZONE '+zone,W/2,H/2+5*SCALE);
+  cx.fillText('ZONE '+zone,W/2,H/2-15*SCALE);
   cx.fillStyle='#00f0ff';cx.font='bold '+(18*SCALE)+'px sans-serif';
   cx.shadowColor='#00f0ff';cx.shadowBlur=15;
-  cx.fillText(ch.t,W/2,H/2+35*SCALE);cx.shadowBlur=0;
+  cx.fillText(ch.t,W/2,H/2+15*SCALE);cx.shadowBlur=0;
+  // Chapter summary
+  const chIdx=Math.min(zone-1,21);
+  if(chIdx>=0&&chIdx<CHAP_SUMMARIES.length){
+    cx.fillStyle='#aaa8cc';cx.font=(10*SCALE)+'px sans-serif';
+    const lines=wrapText(CHAP_SUMMARIES[chIdx],W*0.85);
+    for(let i=0;i<lines.length;i++){
+      cx.fillText(lines[i],W/2,H/2+42*SCALE+i*15*SCALE);
+    }
+  }
   cx.textAlign='left';
 }
 
@@ -737,6 +973,11 @@ function update(){
       nextObstTime=80+Math.random()*120;
     }
   }
+  // Spawn verse collectibles
+  if(dist>=nextVerseDist&&zone>0){
+    obstacles.push(spawnObstacle('verse'));
+    nextVerseDist=dist+300+Math.random()*200;
+  }
 
   // Move obstacles & check collision
   const px=60*SCALE,pW=10*PX,pH=isSliding?5*PX:11*PX;
@@ -750,7 +991,18 @@ function update(){
 
     // Collision check (simple AABB)
     if(o.x<pRight&&o.x+o.w>px&&o.y<pBottom&&o.y+o.h>pY){
-      if(o.type==='gate'){
+      if(o.type==='verse'){
+        obstacles.splice(i,1);
+        // Collect verse — show popup, +5 points
+        score+=5;
+        const chIdx=isEndless?((zone-1)%22):(zone-1);
+        const verses=CHAP_VERSES[Math.min(chIdx,21)];
+        if(verses&&verses.length>0){
+          const v=verses[Math.floor(Math.random()*verses.length)];
+          versePopups.push({text:v.ref+' — '+v.text,timer:120,alpha:1});
+        }
+        continue;
+      }else if(o.type==='gate'){
         obstacles.splice(i,1);
         // Start quiz
         showNextQuiz();
@@ -770,6 +1022,28 @@ function update(){
   }
 }
 
+function drawVersePopups(){
+  for(let i=versePopups.length-1;i>=0;i--){
+    const vp=versePopups[i];
+    vp.timer--;
+    vp.alpha=Math.min(1,vp.timer/30);
+    if(vp.timer<=0){versePopups.splice(i,1);continue;}
+    cx.save();
+    cx.globalAlpha=vp.alpha;
+    cx.textAlign='center';
+    cx.fillStyle='#ffe600';
+    cx.shadowColor='#ffe600';cx.shadowBlur=10;
+    cx.font='bold '+(11*SCALE)+'px sans-serif';
+    const lines=wrapText(vp.text,W*0.85);
+    const baseY=H*0.35-(120-vp.timer)*0.5*SCALE;
+    for(let j=0;j<lines.length;j++){
+      cx.fillText(lines[j],W/2,baseY+j*14*SCALE);
+    }
+    cx.shadowBlur=0;
+    cx.restore();
+  }
+}
+
 // ===== MAIN LOOP =====
 function loop(){
   update();
@@ -781,7 +1055,7 @@ function loop(){
   else if(state===ST.RUNNING||state===ST.QUIZ){
     cx.save();
     if(shakeX)cx.translate(shakeX,0);
-    drawBG();drawObstacles();drawPlayer();drawHUD();
+    drawBG();drawObstacles();drawPlayer();drawHUD();drawVersePopups();
     cx.restore();
   }
   else if(state===ST.GAMEOVER||state===ST.VICTORY){drawGameOver();}
