@@ -1,0 +1,10 @@
+{
+  "name": "Apocalypse — Jeu Neon",
+  "short_name": "Apocalypse",
+  "description": "Maîtrise le livre de l'Apocalypse — Version Neon Arcade",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0a0a1a",
+  "theme_color": "#00f0ff",
+  "icons": []
+}

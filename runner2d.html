@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Apocalypse Runner 2D</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--cyan:#00f0ff;--pink:#ff2d75;--purple:#b44dff;--green:#39ff14;--yellow:#ffe600}
+body{background:#0a0a1a;overflow:hidden;touch-action:none;user-select:none;font-family:'Segoe UI',Roboto,Arial,sans-serif}
+canvas{display:block;margin:0 auto}
+/* QUIZ OVERLAY */
+#quiz-overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(5,5,20,0.94);z-index:20;flex-direction:column;align-items:center;justify-content:center;padding:15px}
+#quiz-overlay.show{display:flex}
+.qz-type{font-size:.8rem;color:#b44dff;text-transform:uppercase;letter-spacing:3px;margin-bottom:8px;font-weight:bold}
+.qz-counter{font-size:.75rem;color:#5a5a8a;margin-bottom:12px}
+.qz-text{font-size:1.1rem;color:#e8e8ff;text-align:center;line-height:1.6;margin-bottom:20px;max-width:420px}
+.qz-timer{font-size:2rem;font-weight:900;color:var(--cyan);margin-bottom:15px;font-variant-numeric:tabular-nums}
+.qz-timer.warn{color:var(--yellow)}.qz-timer.danger{color:var(--pink)}
+.qz-opts{width:100%;max-width:420px}
+.qz-opt{display:block;width:100%;text-align:left;padding:14px 16px;margin-bottom:9px;background:rgba(15,15,40,.9);border:2px solid rgba(100,100,255,.2);border-radius:13px;color:#e8e8ff;font-size:1rem;cursor:pointer;font-family:inherit;transition:all .15s}
+.qz-opt:active{transform:scale(.97)}
+.qz-opt.correct{border-color:var(--green);background:rgba(57,255,20,.12);box-shadow:0 0 18px rgba(57,255,20,.3)}
+.qz-opt.wrong{border-color:var(--pink);background:rgba(255,45,117,.12);box-shadow:0 0 18px rgba(255,45,117,.3)}
+.qz-opt:disabled{cursor:default;opacity:.7}
+.qz-expl{margin-top:10px;padding:10px 14px;border-radius:10px;font-size:.82rem;line-height:1.4;max-width:420px;text-align:center}
+.qz-expl.ok{background:rgba(57,255,20,.08);border:1px solid rgba(57,255,20,.2);color:var(--green)}
+.qz-expl.ko{background:rgba(255,45,117,.08);border:1px solid rgba(255,45,117,.2);color:var(--pink)}
+/* BACK LINK */
+.back-link{position:fixed;bottom:8px;left:50%;transform:translateX(-50%);font-size:.7rem;color:#5a5a8a;text-decoration:none;z-index:5;border-bottom:1px solid rgba(255,255,255,.08);padding-bottom:2px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="quiz-overlay"></div>
+<a href="index.html" class="back-link">← Retour au Quiz classique</a>
+<script>
+// ===== ERROR HANDLER =====
+window.onerror=function(m,u,l){var d=document.createElement('div');d.style.cssText='position:fixed;top:0;left:0;right:0;background:red;color:#fff;padding:12px;z-index:99;font-size:13px';d.textContent='ERREUR: '+m+' (L'+l+')';document.body.appendChild(d)};
+
+// ===== STORAGE =====
+let _ls=null;try{_ls=window.localStorage}catch(e){}
+function lsGet(k){try{return _ls&&JSON.parse(_ls.getItem(k))}catch(e){return null}}
+function lsSet(k,v){try{_ls&&_ls.setItem(k,JSON.stringify(v))}catch(e){}}
+
+// ===== CHAPTERS =====
+const CHAPS=[
+{id:1,t:"La vision de Patmos",e:"🏝️"},{id:2,t:"Lettres aux Églises (1)",e:"💌"},
+{id:3,t:"Lettres aux Églises (2)",e:"🚪"},{id:4,t:"Le trône céleste",e:"👑"},
+{id:5,t:"L'Agneau et le livre",e:"🐑"},{id:6,t:"Les six sceaux",e:"🐴"},
+{id:7,t:"Les 144 000",e:"✋"},{id:8,t:"Le 7e sceau et trompettes",e:"🎺"},
+{id:9,t:"5e et 6e trompettes",e:"🦂"},{id:10,t:"L'ange et le petit livre",e:"📖"},
+{id:11,t:"Les deux témoins",e:"👥"},{id:12,t:"La femme et le dragon",e:"🐉"},
+{id:13,t:"Les deux bêtes",e:"🌊"},{id:14,t:"L'Agneau et les moissons",e:"🌾"},
+{id:15,t:"Les vainqueurs et coupes",e:"🏆"},{id:16,t:"Les sept coupes",e:"☀️"},
+{id:17,t:"La grande prostituée",e:"🍷"},{id:18,t:"Chute de Babylone",e:"🏙️"},
+{id:19,t:"Noces de l'Agneau",e:"👰"},{id:20,t:"Millénium et jugement",e:"⛓️"},
+{id:21,t:"Nouvelle Jérusalem",e:"🌍"},{id:22,t:"Retour de Christ",e:"⭐"}
+];
+
+// ===== QUESTIONS DATA =====
+</script>
+<script>
+const QD={"1":{"q":[{"q":"Sur quelle île Jean se trouvait-il quand il a reçu la révélation ?","o":["Chypre","Patmos","Crète","Malte"],"a":1,"e":"Jean était exilé sur l'île de Patmos à cause de la parole de Dieu (Apocalypse 1:9)."},{"q":"Combien d'Églises sont mentionnées dans Apocalypse 1 ?","o":["Cinq","Six","Sept","Douze"],"a":2,"e":"Sept Églises d'Asie sont mentionnées : Éphèse, Smyrne, Pergame, Thyatire, Sardes, Philadelphie et Laodicée."},{"q":"Que représentent les sept chandeliers d'or ?","o":["Les sept jours de la création","Les sept Églises","Les sept anges","Les sept sceaux"],"a":1,"e":"Jésus explique que les sept chandeliers sont les sept Églises (Apocalypse 1:20)."},{"q":"Comment Jésus se décrit-il dans Apocalypse 1:8 ?","o":["Le Bon Berger","L'Alpha et l'Oméga","Le Pain de vie","La Porte"],"a":1,"e":"Jésus dit : « Je suis l'Alpha et l'Oméga, dit le Seigneur Dieu, celui qui est, qui était, et qui vient, le Tout-Puissant. »"},{"q":"Que tenait le Fils de l'homme dans sa main droite ?","o":["Un livre scellé","Une épée","Sept étoiles","Une trompette"],"a":2,"e":"Il avait dans sa main droite sept étoiles, qui représentent les anges des sept Églises (Apocalypse 1:16, 20)."},{"q":"Que sortait de la bouche du Fils de l'homme ?","o":["Un souffle de vie","Une épée aiguë à deux tranchants","Du feu","De l'eau vive"],"a":1,"e":"De sa bouche sortait une épée aiguë à deux tranchants (Apocalypse 1:16)."},{"q":"Quelle est la réaction de Jean en voyant le Fils de l'homme ?","o":["Il s'est enfui","Il a chanté un cantique","Il est tombé comme mort","Il s'est prosterné en adorant"],"a":2,"e":"Jean dit : « Quand je le vis, je tombai à ses pieds comme mort » (Apocalypse 1:17)."},{"q":"De quoi Jésus dit-il avoir les clefs ?","o":["Du ciel et de la terre","De la mort et du séjour des morts","Du temple et de l'autel","Des sept sceaux"],"a":1,"e":"Jésus dit : « Je tiens les clefs de la mort et du séjour des morts » (Apocalypse 1:18)."}],"v":[{"a":false,"e":"Jean était à Patmos « à cause de la parole de Dieu et du témoignage de Jésus » (exil), pas d'un naufrage."},{"a":true,"e":"Apocalypse 1:20 — « Les sept étoiles sont les anges des sept Églises. »"},{"a":true,"e":"Apocalypse 1:10 — « Je fus ravi en esprit au jour du Seigneur. »"},{"a":false,"e":"Ses cheveux étaient « blancs comme de la laine blanche, comme de la neige » (Apocalypse 1:14)."},{"a":true,"e":"Apocalypse 1:3 — « Heureux celui qui lit et ceux qui entendent les paroles de la prophétie. »"}]},"2":{"q":[{"q":"Quel reproche Jésus fait-il à l'Église d'Éphèse ?","o":["La tiédeur","L'abandon du premier amour","La tolérance de Jézabel","La doctrine de Balaam"],"a":1,"e":"Jésus dit : « Tu as abandonné ton premier amour » (Apoc. 2:4)."},{"q":"Que promet Jésus à celui qui vaincra à Smyrne ?","o":["L'arbre de vie","La manne cachée","La couronne de vie","L'étoile du matin"],"a":2,"e":"« Sois fidèle jusqu'à la mort, et je te donnerai la couronne de vie » (Apoc. 2:10)."},{"q":"Où se trouve « le trône de Satan » selon Apocalypse 2 ?","o":["Éphèse","Smyrne","Pergame","Thyatire"],"a":2,"e":"Jésus dit à Pergame : « Je sais où tu demeures, je sais que là est le trône de Satan » (Apoc. 2:13)."},{"q":"Qui est mentionné comme martyr fidèle à Pergame ?","o":["Jean","Paul","Antipas","Timothée"],"a":2,"e":"« Antipas, mon témoin fidèle, qui a été mis à mort chez vous » (Apoc. 2:13)."},{"q":"Quelle fausse prophétesse est tolérée à Thyatire ?","o":["Dalila","Jézabel","Marie de Magdala","Hérodiade"],"a":1,"e":"« Tu laisses la femme Jézabel, qui se dit prophétesse, enseigner et séduire mes serviteurs » (Apoc. 2:20)."},{"q":"Que promet Jésus au vainqueur de Pergame ?","o":["Un caillou blanc avec un nom nouveau","L'arbre de vie","La couronne de vie","L'autorité sur les nations"],"a":0,"e":"« Je lui donnerai de la manne cachée, et je lui donnerai un caillou blanc » (Apoc. 2:17)."},{"q":"Comment Christ se présente-t-il à l'Église d'Éphèse ?","o":["L'épée à deux tranchants","Yeux de flamme et pieds d'airain","Celui qui tient les sept étoiles","Le premier et le dernier"],"a":2,"e":"« Celui qui tient les sept étoiles dans sa main droite, celui qui marche au milieu des sept chandeliers d'or » (Apoc. 2:1)."},{"q":"Que promet Jésus au vainqueur de Thyatire ?","o":["La couronne de vie","L'arbre de vie","L'autorité sur les nations et l'étoile du matin","La manne cachée"],"a":2,"e":"Apoc. 2:26-28 — autorité sur les nations et l'étoile du matin."}],"v":[{"a":false,"e":"C'est l'Église de Laodicée (chap. 3) qui est tiède. Éphèse a abandonné son premier amour."},{"a":true,"e":"« Je connais ta tribulation et ta pauvreté — bien que tu sois riche » (Apoc. 2:9)."},{"a":false,"e":"Antipas a été mis à mort à Pergame, pas à Thyatire (Apoc. 2:13)."},{"a":true,"e":"Apoc. 2:14 — certains à Pergame suivent la doctrine de Balaam."},{"a":false,"e":"Au contraire, les dernières œuvres sont plus nombreuses que les premières (Apoc. 2:19)."}]},"3":{"q":[{"q":"Quel reproche Jésus fait-il à l'Église de Sardes ?","o":["La tiédeur","L'abandon du premier amour","Avoir l'apparence de la vie mais être morte","La doctrine de Balaam"],"a":2,"e":"« Tu passes pour être vivant, et tu es mort » (Apoc. 3:1)."},{"q":"Quelle Église reçoit une porte ouverte que personne ne peut fermer ?","o":["Sardes","Philadelphie","Laodicée","Éphèse"],"a":1,"e":"Christ dit à Philadelphie : « J'ai mis devant toi une porte ouverte, que personne ne peut fermer » (Apoc. 3:8)."},{"q":"Comment est décrite l'Église de Laodicée ?","o":["Fidèle et persévérante","Ni froide ni bouillante (tiède)","Pauvre mais riche","Vivante et active"],"a":1,"e":"« Tu n'es ni froid ni bouillant... tu es tiède » (Apoc. 3:15-16)."},{"q":"Que possède Christ dans la lettre à Philadelphie ?","o":["L'épée à deux tranchants","Les sept esprits de Dieu","La clef de David","Les clefs de la mort"],"a":2,"e":"« Celui qui a la clef de David, celui qui ouvre, et personne ne fermera » (Apoc. 3:7)."},{"q":"Que conseille Jésus à Laodicée d'acheter ?","o":["De l'encens et du parfum","De l'or éprouvé, des vêtements blancs, un collyre","Des épices et du blé","Des pierres précieuses"],"a":1,"e":"Apoc. 3:18 — or éprouvé par le feu, vêtements blancs et collyre pour les yeux."},{"q":"Quel verset célèbre se trouve dans la lettre à Laodicée ?","o":["« Sois fidèle jusqu'à la mort »","« Tu as abandonné ton premier amour »","« Voici, je me tiens à la porte, et je frappe »","« Tu passes pour être vivant »"],"a":2,"e":"Apocalypse 3:20 — « Voici, je me tiens à la porte, et je frappe. »"},{"q":"Que promet Jésus au vainqueur de Sardes ?","o":["L'arbre de vie","Des vêtements blancs et son nom dans le livre de vie","L'autorité sur les nations","La manne cachée"],"a":1,"e":"Apoc. 3:5 — vêtements blancs et nom non effacé du livre de vie."},{"q":"Que promet Jésus au vainqueur de Laodicée ?","o":["La couronne de vie","S'asseoir avec lui sur son trône","L'étoile du matin","Un caillou blanc"],"a":1,"e":"« Je le ferai asseoir avec moi sur mon trône » (Apoc. 3:21)."}],"v":[{"a":false,"e":"C'est Laodicée qui est tiède. Sardes a l'apparence de la vie mais est morte."},{"a":true,"e":"Avec Smyrne, Philadelphie ne reçoit que des louanges, pas de reproche."},{"a":false,"e":"Au contraire, elle dit « Je suis riche, je n'ai besoin de rien » alors qu'elle est misérable (Apoc. 3:17)."},{"a":true,"e":"« Voici, je me tiens à la porte, et je frappe » (Apoc. 3:20)."},{"a":true,"e":"Apoc. 3:12 — « Celui qui vaincra, je ferai de lui une colonne dans le temple de mon Dieu. »"}]},"4":{"q":[{"q":"Que voit Jean quand il regarde dans le ciel ?","o":["Un ange avec une trompette","Une porte ouverte","L'Agneau immolé","Un livre scellé"],"a":1,"e":"« Je regardai, et voici, une porte était ouverte dans le ciel » (Apoc. 4:1)."},{"q":"Combien de vieillards entourent le trône ?","o":["Douze","Vingt","Vingt-quatre","Soixante-dix"],"a":2,"e":"24 vieillards sur 24 trônes (Apoc. 4:4)."},{"q":"À quoi ressemble le premier être vivant ?","o":["Un aigle","Un veau","Un homme","Un lion"],"a":3,"e":"Le premier être vivant est semblable à un lion (Apoc. 4:7)."},{"q":"Combien d'ailes ont les êtres vivants ?","o":["Deux","Quatre","Six","Huit"],"a":2,"e":"Chacun des quatre êtres vivants a six ailes (Apoc. 4:8)."},{"q":"Que font les 24 vieillards devant le trône ?","o":["Ils chantent un cantique nouveau","Ils jettent leurs couronnes","Ils ouvrent un livre","Ils sonnent des trompettes"],"a":1,"e":"Les vieillards jettent leurs couronnes devant le trône (Apoc. 4:10)."},{"q":"Que disent sans cesse les quatre êtres vivants ?","o":["Alléluia !","Amen !","Saint, saint, saint est le Seigneur","Digne est l'Agneau"],"a":2,"e":"« Saint, saint, saint est le Seigneur Dieu, le Tout-Puissant » (Apoc. 4:8)."},{"q":"Que représentent les sept lampes ardentes ?","o":["Les sept Églises","Les sept sceaux","Les sept esprits de Dieu","Les sept anges"],"a":2,"e":"« Sept lampes ardentes brûlaient devant le trône, ce sont les sept esprits de Dieu » (Apoc. 4:5)."},{"q":"Quel objet se trouve devant le trône ?","o":["Un autel d'or","Une mer de verre comme du cristal","L'arche de l'alliance","Un candélabre"],"a":1,"e":"« Devant le trône il y a comme une mer de verre, semblable à du cristal » (Apoc. 4:6)."}],"v":[{"a":false,"e":"Ils portent des couronnes d'or (Apoc. 4:4)."},{"a":true,"e":"Apoc. 4:7 — le troisième avait la face d'un homme."},{"a":true,"e":"Apoc. 4:3 — « un arc-en-ciel semblable à de l'émeraude entourait le trône. »"},{"a":false,"e":"Ils ont six ailes, pas quatre (Apoc. 4:8)."},{"a":true,"e":"Apoc. 4:11 — « car tu as créé toutes choses. »"}]},"5":{"q":[{"q":"Combien de sceaux ferment le livre dans Apocalypse 5 ?","o":["Trois","Cinq","Sept","Douze"],"a":2,"e":"Le livre est scellé de sept sceaux (Apoc. 5:1)."},{"q":"Pourquoi Jean pleure-t-il ?","o":["Il a peur du trône","Personne n'est digne d'ouvrir le livre","L'Agneau est mort","Les anges le rejettent"],"a":1,"e":"Jean pleure parce que personne n'est trouvé digne d'ouvrir le livre (Apoc. 5:4)."},{"q":"Comment est décrit celui qui est digne d'ouvrir le livre ?","o":["Le lion de la tribu de Juda","L'ange puissant","Le premier vieillard","Le premier être vivant"],"a":0,"e":"« Le lion de la tribu de Juda, le rejeton de David, a vaincu » (Apoc. 5:5)."},{"q":"Que voit Jean quand il regarde celui qui doit ouvrir le livre ?","o":["Un lion rugissant","Un Agneau comme immolé","Un ange avec une épée","Un cavalier sur un cheval blanc"],"a":1,"e":"Jean voit « un agneau qui était là comme immolé » (Apoc. 5:6)."},{"q":"Combien de cornes et d'yeux a l'Agneau ?","o":["Trois et trois","Quatre et quatre","Sept et sept","Dix et dix"],"a":2,"e":"L'Agneau a sept cornes et sept yeux (Apoc. 5:6)."},{"q":"Que représentent les coupes d'or pleines de parfums ?","o":["Les sept esprits de Dieu","Les prières des saints","Les sept fléaux","Les offrandes du temple"],"a":1,"e":"Les coupes d'or pleines de parfums sont les prières des saints (Apoc. 5:8)."},{"q":"Combien d'attributs de louange sont donnés à l'Agneau en 5:12 ?","o":["Trois","Cinq","Sept","Dix"],"a":2,"e":"Sept : puissance, richesse, sagesse, force, honneur, gloire et louange (Apoc. 5:12)."},{"q":"Qui s'unit dans la louange finale du chapitre 5 ?","o":["Seulement les anges","Les 24 vieillards seuls","Toute créature dans le ciel, sur la terre, sous la terre et dans la mer","Les sept Églises"],"a":2,"e":"Toute créature dans toutes les dimensions s'unit dans la louange (Apoc. 5:13)."}],"v":[{"a":false,"e":"Le livre est scellé de sept sceaux, pas douze (Apoc. 5:1)."},{"a":true,"e":"« Et l'un des vieillards me dit : Ne pleure point » (Apoc. 5:5)."},{"a":true,"e":"Apoc. 5:6 — sept cornes et sept yeux, les sept esprits de Dieu."},{"a":false,"e":"Le texte dit « des myriades de myriades et des milliers de milliers » — un nombre incalculable (Apoc. 5:11)."},{"a":true,"e":"Apoc. 5:8 — les coupes d'or pleines de parfums sont les prières des saints."}]},"6":{"q":[{"q":"Quel est le symbole du premier cavalier?","o":["Une grande épée","Un arc et une couronne","Une balance","Une faux"],"a":1,"e":"Le premier cavalier sur un cheval blanc porte un arc et une couronne, symbolisant la conquête."},{"q":"Que représente le troisième cavalier?","o":["La guerre","La famine","La mort","La maladie"],"a":1,"e":"Le cavalier noir porte une balance et représente la famine et la cherté de la vie."},{"q":"Qui suit le cavalier verdâtre nommé 'la Mort'?","o":["La Peste","Le séjour des morts","La Famine","La Guerre"],"a":1,"e":"Selon Apocalypse 6:8, le séjour des morts suit le cavalier verdâtre nommé 'la Mort'."},{"q":"Où se trouvent les âmes des martyrs dans le cinquième sceau?","o":["Devant le trône de Dieu","En enfer","Sous l'autel","Dans le ciel"],"a":2,"e":"Les âmes des martyrs se trouvent sous l'autel et crient pour que justice soit rendue."},{"q":"Que devient le soleil lors du sixième sceau?","o":["Il s'éteint complètement","Il devient rouge sang","Il devient noir comme un sac de poil","Il se rapproche de la terre"],"a":2,"e":"Lors du sixième sceau, le soleil devient noir comme un sac de poil et la lune devient comme du sang."},{"q":"Que demandent les martyrs dans le cinquième sceau?","o":["Leur résurrection","La vengeance sur la terre","Que la justice soit rendue et que leur sang soit vengé","La paix"],"a":2,"e":"Les martyrs crient: 'Jusques à quand ne juges-tu pas et ne venges-tu pas notre sang?'"},{"q":"Quels objets tombent du ciel lors du sixième sceau?","o":["La pluie","Les étoiles","La grêle","La neige"],"a":1,"e":"Les étoiles du ciel tombent sur la terre comme les figues du figuier secoué par le vent."},{"q":"Comment le ciel se comporte-t-il lors du sixième sceau?","o":["Il tonnerre et éclaire","Il se retire comme un rouleau qu'on enroule","Il s'obscurcit complètement","Il s'ouvre comme une porte"],"a":1,"e":"Le ciel se retire comme un rouleau qu'on enroule, révélant le jugement divin imminent."}],"v":[{"a":false,"e":"Le premier cavalier chevauche un cheval blanc et porte un arc. C'est le troisième cavalier qui chevauche un cheval noir."},{"a":true,"e":"Apocalypse 6:11 confirme que des robes blanches leur sont données et qu'il leur est dit d'attendre patiemment."},{"a":false,"e":"Apocalypse 6:14 indique que les montagnes et les îles changent de place, symbolisant l'ampleur du bouleversement."},{"a":true,"e":"Apocalypse 6:17 proclame: 'Le grand jour de sa colère est venu, et qui peut subsister?'"},{"a":false,"e":"Les rois, les grands et tous les hommes se cachent dans les cavernes et les rochers, cherchant à échapper au jugement."}]},"7":{"q":[{"q":"Combien d'anges retiennent les quatre vents de la terre au début du chapitre 7?","o":["2","3","4","7"],"a":2,"e":"Selon Apocalypse 7:1, quatre anges se tiennent aux quatre coins de la terre pour retenir les quatre vents."},{"q":"D'où monte l'ange qui porte le sceau du Dieu vivant?","o":["Du nord","Du levant","De l'occident","Du sud"],"a":1,"e":"L'ange monte du levant avec le sceau du Dieu vivant (Apocalypse 7:2)."},{"q":"Combien de personnes sont scellées de chaque tribu d'Israël?","o":["7 000","10 000","12 000","14 000"],"a":2,"e":"Apocalypse 7:4-8 indique qu'il y a 12 000 scellés de chaque tribu d'Israël, totalisant 144 000."},{"q":"Quel est le nombre total des scellés?","o":["12 000","70 000","100 000","144 000"],"a":3,"e":"Le nombre total des scellés est 144 000, soit 12 000 provenant de chaque tribu d'Israël."},{"q":"Qu'est-ce que la grande foule porte à la main?","o":["Des couronnes","Des palmes","Des coupes","Des épées"],"a":1,"e":"Apocalypse 7:9 décrit la grande foule portant des palmes à la main, symbole de victoire."},{"q":"Selon le chapitre 7, d'où vient la grande foule?","o":["Du ciel","De la grande tribulation","Du jardin d'Éden","De l'enfer"],"a":1,"e":"Un des anciens révèle à Jean que la grande foule vient de la grande tribulation (Apocalypse 7:14)."},{"q":"Qu'ont fait les vêtus de robes blanches selon Apocalypse 7:14?","o":["Construit le temple","Lavé leurs robes dans le sang de l'Agneau","Porté l'Arche d'alliance","Conquis les nations"],"a":1,"e":"Ils 'ont lavé leurs robes et les ont blanchies dans le sang de l'Agneau' (Apocalypse 7:14)."},{"q":"Quelle promesse Dieu fait-il à la grande foule en Apocalypse 7:17?","o":["Richesses terrestres","Dieu essuiera toute larme de leurs yeux","Un royaume humain","Retour à la terre"],"a":1,"e":"'Dieu essuiera toute larme de leurs yeux' est la promesse consolatrice offerte aux vainqueurs (Apocalypse 7:17)."}],"v":[{"a":true,"e":"Apocalypse 7:1-3 confirme que les quatre anges retiennent les vents afin que nul ne soit endommagé avant le scellement."},{"a":false,"e":"Apocalypse 7:9 précise que la foule vient 'de toute nation, tribu, peuple et langue'."},{"a":true,"e":"Apocalypse 7:4-8 énumère 12 000 scellés provenant de chaque tribu d'Israël, pour un total de 144 000."},{"a":true,"e":"Apocalypse 7:14 révèle que la foule 'vient de la grande tribulation' et a 'lavé ses robes'."},{"a":false,"e":"Au contraire, Dieu promet d'essuyer toute larme et de conduire la foule aux sources des eaux de la vie (Apocalypse 7:17)."}]},"8":{"q":[{"q":"Combien de temps dure le silence après l'ouverture du septième sceau ?","o":["Un quart d'heure","Une demi-heure","Une heure entière","Trois heures"],"a":1,"e":"Apocalypse 8:1 : il y a un silence d'une demi-heure dans le ciel."},{"q":"Que tient l'ange qui se tient devant l'autel ?","o":["Une épée de feu","Un encensoir d'or","Une couronne","Un seau d'eau"],"a":1,"e":"Apocalypse 8:3 : « Un autre ange vint, et il se tint sur l'autel, ayant un encensoir d'or »."},{"q":"Quelle est la première conséquence de la première trompette ?","o":["L'eau devient amère","Un tiers des arbres brûlés","La moitié de la mer devient sang","Deux tiers du soleil disparaît"],"a":1,"e":"Apocalypse 8:7 : grêle, feu et sang sont jetés sur la terre, et un tiers des arbres brûlent."},{"q":"Qu'est-ce qui est jeté dans la mer lors de la deuxième trompette ?","o":["Une étoile","Une montagne de feu","Un ange","Du sel"],"a":1,"e":"Apocalypse 8:8 : « Il y eut comme une grande montagne enflammée de feu qui fut précipitée dans la mer »."},{"q":"Quel est le nom de l'étoile qui tombe lors de la troisième trompette ?","o":["Sidus","Absinthe","Stella","Éphéméride"],"a":1,"e":"Apocalypse 8:11 : « Le nom de cette étoile est Absinthe ». C'est une amertume qui empoisonne les eaux."},{"q":"Que se passe-t-il lors de la quatrième trompette ?","o":["Un tiers de la terre tremble","Un tiers du ciel se déchire","Un tiers du soleil, de la lune et des étoiles sont frappés","Un tiers des murs s'écroulent"],"a":2,"e":"Apocalypse 8:12 : « Le tiers du soleil fut frappé, ainsi que le tiers de la lune et le tiers des étoiles »."},{"q":"Qui annonce les trois dernières trompettes après la quatrième ?","o":["Un lion","Un aigle","Un dragon","Un ange blanc"],"a":1,"e":"Apocalypse 8:13 : « Puis je regardai, et j'entendis un aigle qui volait au milieu du ciel, disant d'une voix forte : Malheur, malheur, malheur »."},{"q":"Quelle fraction de la mer devient sang lors de la deuxième trompette ?","o":["Un dixième","Un quart","Un tiers","La moitié"],"a":2,"e":"Apocalypse 8:8-9 : « le tiers de la mer devint du sang »."}],"v":[{"a":false,"e":"En Apocalypse 8:3-4, c'est l'ange qui prend l'encensoir et présente les prières devant Dieu."},{"a":false,"e":"Apocalypse 8:7 précise que seul un tiers des arbres brûle, pas la moitié."},{"a":false,"e":"L'étoile Absinthe tombe sur les eaux douces (les fontaines et les rivières), non sur les eaux salées."},{"a":false,"e":"L'aigle crie « Malheur » trois fois (Apocalypse 8:13), annonçant les trois dernières trompettes."},{"a":true,"e":"Apocalypse 8:1 confirme qu'il y a un silence d'une demi-heure après l'ouverture du septième sceau."}]},"9":{"q":[{"q":"Qu'est-ce qui tombe du ciel pour ouvrir le puits de l'abîme ?","o":["Un ange","Une montagne","Une étoile","Une couronne"],"a":2,"e":"Apocalypse 9:1 : « Puis le cinquième ange sonna de la trompette. Et je vis une étoile tombée du ciel sur la terre »."},{"q":"Pendant combien de temps les sauterelles tourmentent-elles les hommes ?","o":["Trois mois","Cinq mois","Sept mois","Dix mois"],"a":1,"e":"Apocalypse 9:5 : « Il leur fut donné de ne point faire mourir les hommes, mais de les tourmenter pendant cinq mois »."},{"q":"Quel est le nom du roi des sauterelles ?","o":["Léviathan","Satan","Abaddon","Asmodée"],"a":2,"e":"Apocalypse 9:11 : « Elles avaient un roi, l'ange de l'abîme, nommé en hébreu Abaddon, et en grec Apollyon »."},{"q":"D'où vient la voix qui ordonne de délier les quatre anges ?","o":["Du trône de Dieu","D'une nuée","Des quatre cornes de l'autel d'or","Du ciel"],"a":2,"e":"Apocalypse 9:13 : « Puis le sixième ange sonna de la trompette. Et j'entendis une voix venant des quatre cornes de l'autel d'or »."},{"q":"Combien de cavaliers constituent l'armée libérée lors de la sixième trompette ?","o":["Cent millions","Deux cents millions","Trois cents millions","Un milliard"],"a":1,"e":"Apocalypse 9:16 : « Le nombre des cavaliers de l'armée était deux myriades de myriades » (deux cents millions)."},{"q":"Quel est le lieu de captivité des quatre anges avant leur libération ?","o":["La Mer Morte","Le Tigre","L'Euphrate","Le Jourdain"],"a":2,"e":"Apocalypse 9:14 : « Délie les quatre anges qui sont enchaînés près du fleuve Euphrate »."},{"q":"Qu'est-ce qui sort de la bouche des chevaux de l'armée ?","o":["Du sang et de l'eau","Du feu, de la fumée et du soufre","De la grêle et du feu","De la poix et du goudron"],"a":1,"e":"Apocalypse 9:17-18 : « Et par ces trois fléaux, par le feu, par la fumée, et par le soufre, qui sortaient de leur bouche »."},{"q":"Quelle fraction de l'humanité est tuée par la sixième trompette ?","o":["Un quart","Un tiers","Une moitié","Deux tiers"],"a":1,"e":"Apocalypse 9:15 : « les quatre anges qui étaient préparés pour l'heure, le jour, le mois et l'année, afin qu'ils tuent le tiers des hommes »."}],"v":[{"a":false,"e":"Apocalypse 9:4 spécifie qu'elles ne doivent pas endommager l'herbe, mais tourmenter les hommes."},{"a":true,"e":"Apocalypse 9:11 confirme que Abaddon (hébreu) est nommé Apollyon (grec), signifiant le destructeur."},{"a":false,"e":"Les cavaliers tuent un tiers des hommes par le feu, la fumée et le soufre, ce qui est un processus destructeur massif mais ciblé."},{"a":false,"e":"Apocalypse 9:20-21 montre que les survivants ne se repentent pas, même face à ces jugements terribles."},{"a":true,"e":"Apocalypse 9:15 indique qu'ils ont été préparés « pour l'heure, le jour, le mois et l'année » de leur libération."}]},"10":{"q":[{"q":"Comment l'ange puissant est-il vêtu ?","o":["De pourpre et d'or","D'une nuée","De lin blanc","D'une armure de guerre"],"a":1,"e":"Apocalypse 10:1 : « Je vis descendre du ciel un ange puissant, enveloppé d'une nuée »."},{"q":"Qu'y a-t-il sur la tête de l'ange puissant ?","o":["Une couronne d'or","Un arc-en-ciel","Un diadème","Une auréole de lumière"],"a":1,"e":"Apocalypse 10:1 : « L'arc-en-ciel était sur sa tête »."},{"q":"À quoi sont comparés les pieds de l'ange ?","o":["À de l'airain poli","À des colonnes de feu","À du jaspe","À des racines d'arbres"],"a":1,"e":"Apocalypse 10:1 : « ses pieds étaient comme des colonnes de feu »."},{"q":"Où pose l'ange ses pieds ?","o":["Sur le Jourdain et sur le désert","Sur la terre et dans le ciel","Sur la mer et sur la terre","Sur une montagne et une vallée"],"a":2,"e":"Apocalypse 10:2 : « il posa son pied droit sur la mer, et son pied gauche sur la terre »."},{"q":"Combien de tonnerres parlent quand l'ange pousse un grand cri ?","o":["Trois tonnerres","Cinq tonnerres","Sept tonnerres","Douze tonnerres"],"a":2,"e":"Apocalypse 10:3-4 : « Et quand il eut crié, les sept tonnerres firent entendre leurs voix »."},{"q":"Que jure l'ange puissant ?","o":["Que la paix viendra","Que le temps n'est plus","Que les apôtres reviendront","Que la terre se reposera"],"a":1,"e":"Apocalypse 10:6 : « Jura par celui qui vit aux siècles des siècles... qu'il n'y aurait plus de temps »."},{"q":"Quelle sensation provoque le petit livre dans la bouche de Jean ?","o":["Amer","Doux","Épicé","Salé"],"a":1,"e":"Apocalypse 10:9 : « Il me dit : Prends et avale ce petit livre... et il sera doux dans ta bouche »."},{"q":"Que se passe-t-il après que Jean avale le petit livre ?","o":["Il devient prophète","Il reçoit une nouvelle mission prophétique","Il perd sa vue","Il disparaît du ciel"],"a":1,"e":"Apocalypse 10:11 : « Tu dois de nouveau prophétiser sur beaucoup de peuples »."}],"v":[{"a":false,"e":"Apocalypse 10:1 décrit son visage comme le soleil, non comme la lune."},{"a":true,"e":"Apocalypse 10:4 confirme que Jean entend les tonnerres mais reçoit l'ordre de ne pas les écrire."},{"a":false,"e":"Apocalypse 10:6 indique que l'ange jure « qu'il n'y aurait plus de temps », signifiant que le délai est terminé."},{"a":false,"e":"Apocalypse 10:9-10 explique que le livre est doux à la bouche mais amer dans le ventre (l'estomac/les entrailles)."},{"a":true,"e":"Apocalypse 10:11 précise : « Tu dois de nouveau prophétiser sur beaucoup de peuples, de nations, de langues, et de rois »."}]},"11":{"q":[{"q":"Combien de jours les deux témoins prophétisent-ils?","o":["40 jours","1260 jours","2520 jours","500 jours"],"a":1,"e":"Apocalypse 11:3 précise que les deux témoins prophétisent pendant mille deux cent soixante jours."},{"q":"Quel objet Jean reçoit-t-il pour mesurer?","o":["Une épée","Une canne","Une balance","Une couronne"],"a":1,"e":"Apocalypse 11:1 dit que Jean se vit donner une canne semblable à une verge pour mesurer le temple."},{"q":"Combien de temps les cadavres des témoins restent-ils exposés?","o":["7 jours","3 jours","3 jours et demi","10 jours"],"a":2,"e":"Apocalypse 11:9 indique que les peuples et les tribus verront leurs cadavres pendant trois jours et demi."},{"q":"Qu'est-ce qui sort de la bouche des deux témoins pour consumer leurs ennemis?","o":["De l'eau","Du feu","De la fumée","De l'air"],"a":1,"e":"Apocalypse 11:5 dit que le feu sort de la bouche des témoins et dévore leurs ennemis."},{"q":"Quel prophète est évoqué comme parallèle aux pouvoirs des témoins?","o":["Jonas","Jérémie","Moïse","Ésaïe"],"a":2,"e":"Apocalypse 11:6 mentionne que les témoins ont le pouvoir de changer l'eau en sang, comme l'a fait Moïse."},{"q":"Comment les deux témoins montent-ils au ciel après leur résurrection?","o":["À cheval","En nuée","Sur un char","En bateau"],"a":1,"e":"Apocalypse 11:12 rapporte que les deux témoins montent au ciel dans une nuée sous les yeux de leurs ennemis."},{"q":"Combien de personnes meurent lors du tremblement de terre après la résurrection des témoins?","o":["Trois mille","Cinq mille","Sept mille","Dix mille"],"a":2,"e":"Apocalypse 11:13 précise que sept mille hommes furent tués par le tremblement de terre."},{"q":"Que proclament les grandes voix célestes lors de la septième trompette?","o":["La fin du monde est arrivée","Le royaume du monde est remis à notre Seigneur","Babylone est tombée","Voici le jugement dernier"],"a":1,"e":"Apocalypse 11:15 rapporte que les voix disent: 'Le royaume du monde est remis à notre Seigneur et à son Christ.'"}],"v":[{"a":false,"e":"Apocalypse 11:3 dit que les deux témoins prophétisent vêtus de sacs, non de blanc."},{"a":true,"e":"Apocalypse 11:7 confirme que la bête de l'abîme monte et les vainc."},{"a":false,"e":"Apocalypse 11:9 indique que leurs cadavres restent exposés pendant 3,5 jours sans être mis dans des sépulcres."},{"a":true,"e":"Apocalypse 11:19 révèle que l'arche de son alliance fut vue dans son temple qui est dans le ciel."},{"a":false,"e":"Apocalypse 11:12 dit qu'après leur résurrection, ils montent au ciel, ne descendent pas."}]},"12":{"q":[{"q":"De quels symboles célestes la femme est-elle revêtue?","o":["Des étoiles seules","Du soleil, la lune sous ses pieds, et 12 étoiles en couronne","Des nuages et de l'arc-en-ciel","De l'or et des pierres précieuses"],"a":1,"e":"Apocalypse 12:1 décrit une femme revêtue du soleil, la lune sous ses pieds, et une couronne de douze étoiles."},{"q":"Combien de têtes et de cornes le dragon rouge possède-t-il?","o":["5 têtes et 7 cornes","7 têtes et 10 cornes","10 têtes et 7 cornes","3 têtes et 6 cornes"],"a":1,"e":"Apocalypse 12:3 dit que le dragon rouge avait sept têtes et dix cornes."},{"q":"Quel tiers de quoi le dragon balaye-t-il avec sa queue?","o":["Un tiers de la terre","Un tiers des nations","Un tiers des étoiles du ciel","Un tiers de l'humanité"],"a":2,"e":"Apocalypse 12:4 rapporte que le dragon balaya un tiers des étoiles du ciel."},{"q":"Qui combat le dragon dans le ciel selon le chapitre 12?","o":["Gabriel","Samson","Michel et ses anges","Jean lui-même"],"a":2,"e":"Apocalypse 12:7 dit que Michel et ses anges combattent le dragon et ses anges."},{"q":"Par quoi les croyants ont-ils vaincu le dragon selon Apocalypse 12:11?","o":["Par la parole de Dieu seule","Par le sang de l'Agneau","Par leur propre force","Par la prière"],"a":1,"e":"Apocalypse 12:11 dit: 'Ils l'ont vaincu par le sang de l'Agneau et par la parole de leur témoignage.'"},{"q":"Combien de jours la femme est-elle nourrie au désert?","o":["500 jours","1000 jours","1260 jours","2520 jours"],"a":2,"e":"Apocalypse 12:14 indique que la femme est nourrie au désert pendant mille deux cent soixante jours."},{"q":"Quel ancien nom du diable est mentionné dans ce chapitre?","o":["L'ange de lumière","L'ancien serpent","Le prince des ténèbres","Le menteur"],"a":1,"e":"Apocalypse 12:9 identifie le dragon comme 'l'ancien serpent, celui qu'on appelle le diable et Satan.'"},{"q":"Qu'envoie le dragon après la femme quand il ne peut pas l'atteindre?","o":["Des créatures marines","Un fleuve d'eau","Du feu du ciel","Des démons"],"a":1,"e":"Apocalypse 12:15 rapporte que le dragon envoie de l'eau comme un fleuve après la femme."}],"v":[{"a":true,"e":"Apocalypse 12:5 précise que l'enfant était destiné à gouverner toutes les nations avec une verge de fer."},{"a":false,"e":"Apocalypse 12:8 indique que Michel et ses anges vaincuirent le dragon, non l'inverse."},{"a":false,"e":"Apocalypse 12:8 et 12:10 montrent que le dragon a perdu son autorité céleste."},{"a":true,"e":"Apocalypse 12:16 dit que la terre ouvrit sa bouche et avala le fleuve que le dragon avait lancé."},{"a":false,"e":"Apocalypse 12:13 et 12:17 montrent que le dragon persécute davantage la femme et fait la guerre à sa postérité."}]},"13":{"q":[{"q":"De quels quatre animaux les caractéristiques composent-elles la bête de la mer?","o":["Léopard, ours, lion, serpent","Léopard, ours, lion, aigle","Cheval, ours, lion, corbeau","Léopard, cerf, lion, dauphin"],"a":1,"e":"Apocalypse 13:2 décrit la bête comme semblable à un léopard, avec les pieds d'un ours et une gueule de lion."},{"q":"Qui donne sa puissance et son trône à la bête de la mer?","o":["Dieu","Le dragon","Michel","L'Agneau"],"a":1,"e":"Apocalypse 13:2 dit que le dragon donna à la bête sa puissance, son trône et une grande autorité."},{"q":"Combien de temps la bête exerce-t-elle son autorité?","o":["30 mois","42 mois","60 mois","70 mois"],"a":1,"e":"Apocalypse 13:5 indique que la bête reçut le pouvoir d'agir pendant quarante-deux mois."},{"q":"Combien de cornes la deuxième bête a-t-elle?","o":["Une corne","Deux cornes","Sept cornes","Dix cornes"],"a":1,"e":"Apocalypse 13:11 dit que la deuxième bête avait deux cornes semblables à celles d'un agneau."},{"q":"À quoi ressemble la deuxième bête au premier abord?","o":["À un dragon","À un serpent","À un agneau","À un lion"],"a":2,"e":"Apocalypse 13:11 décrit la deuxième bête avec deux cornes semblables à celles d'un agneau."},{"q":"Quel miracle la deuxième bête fait-elle descendre du ciel?","o":["L'eau","La lumière","Le feu","La neige"],"a":2,"e":"Apocalypse 13:13 dit que la deuxième bête fait descendre le feu du ciel sur la terre aux yeux des hommes."},{"q":"Où la marque de la bête est-elle imposée?","o":["Sur la tête uniquement","Sur le cou uniquement","Sur la main droite ou le front","Sur toute la main"],"a":2,"e":"Apocalypse 13:16 rapporte que la marque est imposée sur la main droite ou sur le front de tous."},{"q":"Quel est le nombre de la bête?","o":["616","666","777","888"],"a":1,"e":"Apocalypse 13:18 identifie le nombre de la bête comme 666."}],"v":[{"a":false,"e":"Apocalypse 13:3 dit que la plaie mortelle fut guérie, et le monde entier fut émerveillé après la bête."},{"a":false,"e":"Apocalypse 13:11 dit que la deuxième bête parle comme un dragon, malgré son apparence d'agneau."},{"a":true,"e":"Apocalypse 13:17 précise que nul ne pouvait acheter ni vendre, sinon celui qui avait la marque."},{"a":true,"e":"Apocalypse 13:6 dit que la bête ouvrit sa bouche pour blasphémer contre Dieu et son nom."},{"a":false,"e":"Apocalypse 13:12 et 13:17 montrent que ceux qui refusent d'adorer sont mis à mort ou ne peuvent acheter/vendre."}]},"14":{"q":[{"q":"Combien de personnes sont avec l'Agneau sur le mont Sion?","o":["100 000","144 000","200 000","365 000"],"a":1,"e":"Apocalypse 14:1 précise que cent quarante-quatre mille personnes sont avec l'Agneau sur le mont Sion."},{"q":"Qu'y a-t-il écrit sur le front des 144 000?","o":["La marque de la bête","Le nombre 666","Le nom de l'Agneau et celui de son Père","Une croix"],"a":2,"e":"Apocalypse 14:1 dit que le nom de l'Agneau et celui de son Père étaient écrits sur leur front."},{"q":"Quel cantique les 144 000 chantent-ils?","o":["Un cantique ancien","Un cantique nouveau","Un cantique de guerre","Un cantique de lamentation"],"a":1,"e":"Apocalypse 14:3 rapporte qu'ils chantaient un cantique nouveau devant le trône."},{"q":"Quel est le message du premier ange?","o":["Babylone est tombée","La bête est vaincue","L'Évangile éternel et l'appel à craindre Dieu","Le jugement final commence"],"a":2,"e":"Apocalypse 14:6 et 14:7 décrivent le premier ange prêchant l'Évangile éternel et appelant à craindre Dieu."},{"q":"Que proclame le deuxième ange?","o":["Le royaume de Dieu","Babylone la grande est tombée","L'arrivée de l'Agneau","La fin du monde"],"a":1,"e":"Apocalypse 14:8 dit que le deuxième ange proclame: 'Babylone la grande est tombée, tombée!'"},{"q":"Quel avertissement le troisième ange proclame-t-il?","o":["De ne pas suivre l'Agneau","De ne pas adorer la bête ni recevoir sa marque","De ne pas entrer dans le royaume","De ne pas écouter Dieu"],"a":1,"e":"Apocalypse 14:9 et 14:11 rapportent l'avertissement du troisième ange contre l'adoration de la bête et sa marque."},{"q":"Qu'est-ce qui est dit des morts qui meurent dans le Seigneur?","o":["Ils sont oubliés à jamais","Ils souffrent éternellement","Ils sont heureux et trouvent du repos","Ils sont ressuscités immédiatement"],"a":2,"e":"Apocalypse 14:13 dit: 'Heureux les morts qui meurent dans le Seigneur! Oui, dit l'Esprit, qu'ils se reposent.'"},{"q":"Quel instrument tient le Fils d'homme dans la vision de la moisson?","o":["Une épée","Une balance","Une faux tranchante","Un bâton"],"a":2,"e":"Apocalypse 14:14 décrit un Fils d'homme avec une faux tranchante à la main."}],"v":[{"a":false,"e":"Apocalypse 14:3 dit que nul ne pouvait apprendre ce cantique que les cent quarante-quatre mille."},{"a":true,"e":"Apocalypse 14:4 rapporte qu'ils suivaient l'Agneau partout où il allait."},{"a":false,"e":"Apocalypse 14:7 dit que le premier ange proclame: 'L'heure de son jugement est venue.'"},{"a":true,"e":"Apocalypse 14:13 dit: 'Et leurs œuvres les suivent.' Cela signifie que leurs bonnes œuvres sont reconnues."},{"a":false,"e":"Apocalypse 14:14-16 parle d'une moisson, symbole du jugement, non d'une douceur."}]},"15":{"q":[{"q":"Sur quoi se tiennent les vainqueurs de la bête selon Apocalypse 15:2?","o":["Sur une montagne d'or","Sur une mer de verre mêlée de feu","Sur un trône de cristal","Sur des nuages blancs"],"a":1,"e":"Apocalypse 15:2 décrit les vainqueurs debout sur une mer de verre mêlée de feu, tenant les harpes de Dieu."},{"q":"Quel cantique les vainqueurs chantent-ils en Apocalypse 15:3?","o":["Le cantique de Salomon","Le cantique des créatures","Le cantique de Moïse et de l'Agneau","Le cantique de la Nouvelle Jérusalem"],"a":2,"e":"Les vainqueurs chantent le cantique de Moïse, serviteur de Dieu, et celui de l'Agneau (Apocalypse 15:3)."},{"q":"Selon Apocalypse 15:4, quels attributs de Dieu sont reconnus dans le cantique?","o":["Sa puissance uniquement","Ses œuvres grandes et admirables, et la justice de ses voies","Son amour seulement","Sa victoire sur la mort"],"a":1,"e":"Apocalypse 15:4 affirme que les voies de Dieu sont justes et véritables, et que toutes les nations viendront l'adorer."},{"q":"De quel matériau est revêtu les sept anges d'Apocalypse 15:6?","o":["De lin blanc et ceints de ceintures d'or","D'écarlate et d'or fin","De pourpre et de lin blanc","De vêtements de flamme"],"a":0,"e":"Apocalypse 15:6 décrit les sept anges vêtus de lin blanc et ceints de ceintures d'or."},{"q":"Qui donne les sept coupes aux anges en Apocalypse 15:7?","o":["Dieu directement","Les quatre créatures vivantes","L'Agneau","Les vainqueurs"],"a":1,"e":"Apocalypse 15:7 rapporte que l'une des quatre créatures vivantes donna aux sept anges sept coupes d'or."},{"q":"De quoi les sept coupes sont-elles remplies selon Apocalypse 15:7?","o":["De vin de la vengeance","De la colère de Dieu","De plaies divines","Des bénédictions célestes"],"a":1,"e":"Les sept coupes d'or sont remplies de la colère de Dieu qui vit aux siècles des siècles (Apocalypse 15:7)."},{"q":"Qu'arrive-t-il au temple en Apocalypse 15:8?","o":["Il s'enfonce sous la terre","Il est rempli de fumée","Il disparaît du ciel","Il reste vide"],"a":1,"e":"Apocalypse 15:8 indique que le temple fut rempli de la fumée de la gloire de Dieu et de sa puissance."},{"q":"Quel bâtiment s'ouvre au début d'Apocalypse 15:5?","o":["Le tabernacle de la Nouvelle Jérusalem","Le temple du tabernacle du témoignage","Le palais de la bête","Le sanctuaire des martyrs"],"a":1,"e":"Apocalypse 15:5 mentionne l'ouverture du temple du tabernacle du témoignage dans le ciel."}],"v":[{"a":false,"e":"La mer sur laquelle se tiennent les vainqueurs est une mer de verre mêlée de feu, non une mer d'eau douce."},{"a":true,"e":"Apocalypse 15:6 confirme que les anges sont ceints de ceintures d'or autour de la poitrine."},{"a":false,"e":"Les coupes sont remplies de la colère de Dieu, non de bénédictions."},{"a":true,"e":"Apocalypse 15:8 affirme que nul ne pouvait entrer dans le temple tant que les sept fléaux des sept anges ne seraient pas consumés."},{"a":false,"e":"Les créatures vivantes donnent les coupes aux sept anges, non à Dieu."}]},"16":{"q":[{"q":"Quel est l'effet de la première coupe versée en Apocalypse 16:2?","o":["Les fleuves se dessèchent","Une plaie d'ulcères malins afflige les adorateurs de la bête","Le ciel devient noir","La terre tremble"],"a":1,"e":"Apocalypse 16:2 décrit comment la première coupe produit une plaie d'ulcères malins et douloureux sur les hommes qui avaient la marque de la bête."},{"q":"Qu'advient-il de la mer lors de la deuxième coupe en Apocalypse 16:3?","o":["Elle se congèle","Elle devient du sang","Elle s'élève de 100 coudées","Elle disparaît"],"a":1,"e":"Apocalypse 16:3 affirme que la deuxième coupe transforme la mer en sang comme celui d'un mort."},{"q":"Quel jugement la troisième coupe apporte-t-elle en Apocalypse 16:4-7?","o":["La chaleur du soleil","Les fleuves et sources deviennent du sang","Des grenouilles","Une grêle de feu"],"a":1,"e":"Apocalypse 16:4 indique que la troisième coupe transforme les fleuves et les sources d'eau en sang."},{"q":"Quel est l'effet de la quatrième coupe en Apocalypse 16:8-9?","o":["L'obscurité totale","Le soleil brûle les hommes avec un grand feu","L'eau se transforme en glace","Les montagnes s'effondrent"],"a":1,"e":"Apocalypse 16:8-9 décrit comment la quatrième coupe rend le soleil si brûlant qu'il consume les hommes par son feu."},{"q":"Que devient le trône de la bête lors de la cinquième coupe en Apocalypse 16:10?","o":["Il monte au ciel","Il s'enfonce dans les abysses","Il est enveloppé d'une obscurité complète","Il émet une grande lumière"],"a":2,"e":"Apocalypse 16:10 rapporte que la cinquième coupe apporte une obscurité sur le trône de la bête, et les habitants de son royaume se rongent la langue de douleur."},{"q":"Qu'advient-il du fleuve Euphrate lors de la sixième coupe en Apocalypse 16:12?","o":["Il déborde","Il se transforme en vin","Il se dessèche","Il coule à l'envers"],"a":2,"e":"Apocalypse 16:12 indique que la sixième coupe dessèche le fleuve Euphrate pour préparer le chemin aux rois de l'Orient."},{"q":"Que symbolisent les trois esprits impurs sortant de la gueule de la bête en Apocalypse 16:13?","o":["Des anges de Dieu","Des grenouilles qui rassemblent les rois pour la bataille","Des voix prophétiques","Des créatures divines"],"a":1,"e":"Apocalypse 16:13 décrit trois esprits impurs semblables à des grenouilles qui sortent de la gueule du dragon, de la bouche de la bête et de la bouche du faux prophète."},{"q":"Quel est le cri de Dieu lors de la septième coupe en Apocalypse 16:17?","o":["'Vengeance!'","'C'est fait!'","'Viens, Seigneur'","'Jugement final'"],"a":1,"e":"Apocalypse 16:17 rapporte une voix venant du ciel, du trône, disant: 'C'est fait!' (en grec: Γέγονεν, Gegonen)"}],"v":[{"a":false,"e":"Seuls les hommes qui avaient la marque de la bête sont affligés par la plaie d'ulcères malins (Apocalypse 16:2)."},{"a":true,"e":"Apocalypse 16:3 confirme que toute âme vivante dans la mer meurt lors de la deuxième coupe."},{"a":false,"e":"La cinquième coupe apporte une obscurité sur le trône de la bête, non une chaleur du soleil. C'est la quatrième coupe qui intensifie la chaleur solaire."},{"a":true,"e":"Apocalypse 16:12 affirme que la sixième coupe dessèche le fleuve Euphrate pour préparer le chemin aux rois de l'Orient."},{"a":true,"e":"Apocalypse 16:18 confirme que tel tremblement de terre n'avait jamais existé depuis que les hommes sont sur la terre."}]},"17":{"q":[{"q":"Sur quoi est assise la femme selon Apocalypse 17:3?","o":["Un trône de pierre","Une bête écarlate à sept têtes et dix cornes","Une montagne d'or","Un nuage blanc"],"a":1,"e":"Apocalypse 17:3 décrit la femme assise sur une bête écarlate qui avait sept têtes et dix cornes."},{"q":"Quel est le vêtement de la femme selon Apocalypse 17:4?","o":["Blanc et or","Pourpre et écarlate","Bleu royal et argent","Vert et or"],"a":1,"e":"Apocalypse 17:4 décrit la femme vêtue de pourpre et d'écarlate et parée d'or fin."},{"q":"Quel nom est écrit sur le front de la femme selon Apocalypse 17:5?","o":["Jérusalem la Grande","La Cité des Sages","BABYLONE LA GRANDE","Le Palais du Roi"],"a":2,"e":"Apocalypse 17:5 indique que sur son front était écrit un nom : 'BABYLONE LA GRANDE, LA MÈRE DES PROSTITUÉES ET DES ABOMINATIONS DE LA TERRE'."},{"q":"De quoi la femme est-elle ivre selon Apocalypse 17:6?","o":["Du vin précieux","Du sang des saints et des témoins de Jésus","De l'eau d'or","De la connaissance"],"a":1,"e":"Apocalypse 17:6 affirme que la femme était ivre du sang des saints et du sang des témoins de Jésus."},{"q":"Que représentent les sept têtes selon Apocalypse 17:9?","o":["Sept anges","Sept montagnes et sept rois","Sept églises","Sept trompettes"],"a":1,"e":"Apocalypse 17:9 explique que les sept têtes sont sept montagnes sur lesquelles la femme est assise, et aussi sept rois."},{"q":"Quel est l'état de la bête décrit en Apocalypse 17:8?","o":["Elle est toute-puissante et invincible","Elle 'était, n'est plus, et remontera de l'abyme'","Elle dort sur l'autel","Elle règne depuis l'éternité"],"a":1,"e":"Apocalypse 17:8 décrit la bête qui 'était, et n'est plus, et elle remontera de l'abyme'."},{"q":"Que représentent les dix cornes selon Apocalypse 17:12?","o":["Dix anges","Dix prophètes","Dix rois","Dix églises"],"a":2,"e":"Apocalypse 17:12 affirme que les dix cornes sont dix rois qui n'ont pas encore reçu le royaume, mais qui reçoivent le pouvoir en tant que rois une heure avec la bête."},{"q":"Qui vaincra les rois de la terre selon Apocalypse 17:14?","o":["La femme","La bête","L'Agneau","Les prophètes"],"a":2,"e":"Apocalypse 17:14 affirme que l'Agneau les vaincra, car il est le Seigneur des seigneurs et le Roi des rois, et ceux qui sont avec lui sont appelés, élus, et fidèles."}],"v":[{"a":false,"e":"La femme est vêtue de pourpre et d'écarlate, non de blanc et d'argent."},{"a":true,"e":"Apocalypse 17:6 confirme que la femme est ivre du sang des saints."},{"a":false,"e":"Les sept têtes représentent sept montagnes et sept rois, non des anges."},{"a":true,"e":"Apocalypse 17:8 décrit la bête qui 'était, et n'est plus', indiquant son absence présente."},{"a":false,"e":"Les dix rois donnent leur puissance à la bête, non à l'Agneau."}]},"18":{"q":[{"q":"Qui annonce la chute de Babylone en Apocalypse 18:1?","o":["Un prophète","Un ange revêtu d'une grande puissance","L'Agneau","Les créatures vivantes"],"a":1,"e":"Apocalypse 18:1 décrit un ange revêtu d'une grande puissance qui descend du ciel pour annoncer la chute de Babylone."},{"q":"Quel cri l'ange pousse-t-il en Apocalypse 18:2?","o":["'Sortez du milieu d'elle'","'Elle est tombée, elle est tombée, Babylone la grande!'","'Réjouissez-vous, saints'","'Le jugement est venu'"],"a":1,"e":"Apocalypse 18:2 rapporte le cri de l'ange : 'Elle est tombée, elle est tombée, Babylone la grande!'"},{"q":"Quel appel est lancé au peuple de Dieu en Apocalypse 18:4?","o":["Restez et combattez","'Sortez du milieu d'elle, mon peuple'","Priez pour sa conversion","Attendez le jugement"],"a":1,"e":"Apocalypse 18:4 contient l'appel urgent : 'Sortez du milieu d'elle, mon peuple, de peur que vous ne participiez à ses péchés'."},{"q":"En combien de temps Babylone est-elle détruite selon Apocalypse 18:8?","o":["Sept jours","Une seule heure","Un jour","Une semaine"],"a":1,"e":"Apocalypse 18:8 affirme que Babylone sera brûlée complètement en une seule heure."},{"q":"Qui pleurent la chute de Babylone selon Apocalypse 18:9?","o":["Les prophètes","Les anges","Les rois de la terre qui ont commis l'adultère avec elle","Les saints"],"a":2,"e":"Apocalypse 18:9 décrit les rois de la terre, qui ont commis l'adultère avec elle, pleurant en voyant la fumée de son incendie."},{"q":"Quel est le lament des marchands en Apocalypse 18:11?","o":["Ils chantent de joie","Personne ne peut plus acheter leurs marchandises","Ils se convertissent","Ils demandent pardon"],"a":1,"e":"Apocalypse 18:11 indique que les marchands pleurent car personne n'achète plus leurs marchandises."},{"q":"Que symbolise la meule de pierre jetée dans la mer en Apocalypse 18:21?","o":["Un monument commémoratif","La finalité et l'irréversibilité de la chute de Babylone","Une fondation nouvelle","Un signe d'espoir"],"a":1,"e":"Apocalypse 18:21 décrit une meule de pierre jetée dans la mer, symbolisant que Babylone disparaîtra avec la même violence et ne sera plus jamais retrouvée."},{"q":"Qu'entend-on dire de Babylone en Apocalypse 18:24?","o":["Elle se repent","Elle règne éternellement","On n'y trouverait plus le sang des prophètes ni le sang des saints","Elle se fortifie"],"a":2,"e":"Apocalypse 18:24 affirme qu'en elle on trouverait le sang des prophètes et des saints, et de tous ceux qui ont été tués sur la terre."}],"v":[{"a":false,"e":"Au contraire, Babylone ne se repent pas et ses péchés s'accumulent jusqu'au ciel (Apocalypse 18:5)."},{"a":false,"e":"Les rois pleurent et se frappent la poitrine en voyant la fumée de son incendie (Apocalypse 18:9-10)."},{"a":true,"e":"Apocalypse 18:11 affirme que les marchands de la terre pleurent sur elle car personne n'achète plus ses marchandises."},{"a":false,"e":"Apocalypse 18:22 affirme que nul son de citharistes, de musiciens, de joueurs de flûte ou de trompette ne s'y entendra plus."},{"a":true,"e":"Apocalypse 18:23 affirme que par sa sorcellerie, elle avait séduit toutes les nations."}]},"19":{"q":[{"q":"Combien de fois 'Alléluia' est-il prononcé au début du chapitre 19?","o":["Deux fois","Trois fois","Quatre fois","Cinq fois"],"a":2,"e":"Le chapitre débute avec quatre Alléluia proclamés par une grande voix céleste, marquant la louange divine dans le ciel."},{"q":"Que symbolise le fin lin blanc dont est vêtue l'épouse de l'Agneau?","o":["La pureté innocente","La justice des saints","La royauté éternelle","La gloire divine"],"a":1,"e":"Apocalypse 19:8 affirme clairement que 'le fin lin, c'est la justice des saints', représentant les œuvres justes de l'Église."},{"q":"Quel titre particulier est attribué au cavalier qui vient du ciel?","o":["Le Lion de Juda","La Parole de Dieu","Le Fils de l'Homme","L'Emmanuel"],"a":1,"e":"Apocalypse 19:13 déclare: 'Son nom s'appelle la Parole de Dieu', confirmant que le cavalier est Jésus-Christ incarnant la Parole divine."},{"q":"Comment le cavalier Fidèle et Véritable frapperait-il les nations?","o":["Avec une épée physique","Avec une épée sortant de sa bouche","Avec un bâton de fer","Avec une lance enflammée"],"a":1,"e":"Apocalypse 19:15 précise: 'Une épée aiguë sort de sa bouche, pour frapper les nations', symbolisant la puissance de la Parole de Dieu."},{"q":"Quel titre suprême est inscrit sur le vêtement du cavalier?","o":["Prince de la Paix","ROI DES ROIS ET SEIGNEUR DES SEIGNEURS","Fils du Très Haut","Messie de Dieu"],"a":1,"e":"Apocalypse 19:16 révèle: 'Sur son vêtement et sur sa cuisse était écrit ce nom: ROI DES ROIS ET SEIGNEUR DES SEIGNEURS'."},{"q":"Quel sort attend la bête et le faux prophète?","o":["Être enchaînés pour 1000 ans","Être jetés vivants dans l'étang de feu","Être jugés avant le trône blanc","Être précipités dans l'abîme"],"a":1,"e":"Apocalypse 19:20 déclare: 'La bête fut prise, et avec elle le faux prophète... Tous deux furent jetés vivants dans l'étang ardent de feu.'"},{"q":"À qui l'ange du chapitre 19 interdit-il l'adoration?","o":["À Dieu","À Jésus","À lui-même","À l'épouse de l'Agneau"],"a":2,"e":"Apocalypse 19:10 rapporte que l'ange dit à Jean: 'Vois, ne fais point cela! Je suis ton compagnon de servitude... Adore Dieu.'"},{"q":"Quelle arme annihile les armées opposées dans ce chapitre?","o":["Une flèche ardente","Une épée sortant de la bouche du cavalier","Un tremblement de terre","Une pluie de feu"],"a":1,"e":"Apocalypse 19:21 indique: 'Et les autres furent tués par l'épée qui sortait de la bouche du cavalier', symbolisant la victoire par la Parole."}],"v":[{"a":true,"e":"Apocalypse 19:7-8 confirme que l'épouse de l'Agneau est l'Église préparée et vêtue de fin lin qui symbolise la justice des saints."},{"a":false,"e":"Apocalypse 19:12 précise: 'Il avait sur la tête plusieurs diadèmes; il portait un nom écrit que personne ne connaît, si ce n'est lui-même.'"},{"a":true,"e":"Apocalypse 19:13 affirme: 'Il était vêtu d'un vêtement teint de sang', symbolisant le sacrifice du Christ et sa victoire sur le mal."},{"a":false,"e":"Au chapitre 19, c'est Satan qui sera lié dans l'abîme pour 1000 ans au chapitre 20. Le faux prophète est jeté dans l'étang de feu directement."},{"a":true,"e":"Apocalypse 19:13 déclare: 'Son nom s'appelle la Parole de Dieu', se référant à Jésus-Christ qui est la Parole incarnée selon Jean 1:1-14."}]},"20":{"q":[{"q":"Qu'est-ce qu'un ange porte pour lier Satan dans l'abîme au chapitre 20?","o":["Une clef d'or et une corde","Une clef de l'abîme et une grande chaîne","Une épée et des chaînes de fer","Une torche et une clef"],"a":1,"e":"Apocalypse 20:1 précise: 'Je vis descendre du ciel un ange qui tenait la clef de l'abîme et une grande chaîne dans sa main.'"},{"q":"Pendant combien d'années Satan est-il lié dans l'abîme?","o":["500 ans","1000 ans","3000 ans","Éternellement"],"a":1,"e":"Apocalypse 20:2-3 indique que Satan est lié 'pendant mille ans' et doit ensuite être 'relâché pour peu de temps'."},{"q":"Comment s'appelle la résurrection des vainqueurs de la bête dans le chapitre 20?","o":["La résurrection générale","La première résurrection","La résurrection des justes","La résurrection d'éternité"],"a":1,"e":"Apocalypse 20:5-6 indique: 'Les autres morts ne revinrent point à la vie jusqu'à ce que les mille ans fussent accomplis. C'est la première résurrection.'"},{"q":"Quel pouvoir la seconde mort n'a-t-elle pas sur les participants à la première résurrection?","o":["Aucun pouvoir","Pouvoir limité","Pouvoir temporaire","Pouvoir sur leur corps seulement"],"a":0,"e":"Apocalypse 20:6 déclare: 'Heureux et saints ceux qui ont part à la première résurrection! La seconde mort n'a point de pouvoir sur eux.'"},{"q":"Après les mille ans, quelles nations Satan séduit-il?","o":["Israël et Rome","Les peuples d'Europe","Gog et Magog","Les royaumes d'Asie"],"a":2,"e":"Apocalypse 20:8 affirme: 'Quand les mille ans seront accomplis, Satan sera relâché de sa prison, et il sortira pour séduire les nations qui sont aux quatre coins de la terre, Gog et Magog.'"},{"q":"Quel jugement se déroule après la rébellion de Gog et Magog?","o":["Le jugement des nations","Le jugement blanc du grand trône","Le jugement des bêtes","Le jugement de la mer"],"a":1,"e":"Apocalypse 20:11-15 décrit le jugement blanc où se tient le grand trône blanc et tous les morts sont jugés selon leurs œuvres."},{"q":"Selon quoi les morts sont-ils jugés au jugement blanc?","o":["Leur foi seulement","Leurs œuvres enregistrées dans les livres","Leur niveau social","Leur connaissance de Dieu"],"a":1,"e":"Apocalypse 20:12 indique: 'Les morts furent jugés selon leurs œuvres, d'après ce qui était écrit dans ces livres.'"},{"q":"Comment s'appelle le second sort réservé aux ennemis de Dieu?","o":["L'abîme éternel","L'étang de feu","La seconde mort","Trois réponses sont correctes"],"a":3,"e":"Apocalypse 20:14-15 utilise tous ces termes pour décrire la damnation finale: l'étang de feu est appelé 'la seconde mort' où ceux dont le nom ne se trouve pas dans le livre de vie sont jetés."}],"v":[{"a":true,"e":"Apocalypse 20:7-8 confirme: 'Quand les mille ans seront accomplis, Satan sera relâché de sa prison, et il sortira pour séduire les nations.'"},{"a":false,"e":"Apocalypse 20:12 indique que 'les morts' en général comparaissent: 'Je vis les morts, petits et grands, qui se tenaient devant le trône.'"},{"a":false,"e":"Apocalypse 20:5 précise que 'les autres morts ne revinrent point à la vie jusqu'à ce que les mille ans fussent accomplis', montrant qu'il existe une seconde résurrection."},{"a":true,"e":"Apocalypse 20:6 affirme: 'Ils seront prêtres de Dieu et de Christ, et ils régneront avec lui pendant mille ans.'"},{"a":true,"e":"Apocalypse 20:14 déclare: 'La mort et le séjour des morts furent jetés dans l'étang de feu. C'est la seconde mort, l'étang de feu.'"}]},"21":{"q":[{"q":"Qu'est-ce qui disparaît lors de la vision du chapitre 21?","o":["La mer seulement","La première terre seulement","Le premier ciel et la première terre","Les montagnes et les vallées"],"a":2,"e":"Apocalypse 21:1 indique: 'Puis je vis un nouveau ciel et une nouvelle terre; car le premier ciel et la première terre avaient disparu, et la mer n'était plus.'"},{"q":"D'où descend la nouvelle Jérusalem dans le chapitre 21?","o":["Du ciel","De la terre","De la mer","D'un nuage"],"a":0,"e":"Apocalypse 21:2 affirme: 'Et je vis descendre du ciel, d'auprès de Dieu, la ville sainte, la nouvelle Jérusalem.'"},{"q":"Quelle promesse divine est faite au sujet des larmes dans ce chapitre?","o":["Il y aura moins de larmes","Dieu essuiera toute larme","Les larmes seront oubliées","Il n'y aura jamais eu de larmes"],"a":1,"e":"Apocalypse 21:4 déclare: 'Il essuiera toute larme de leurs yeux, et la mort ne sera plus, et il n'y aura plus ni deuil, ni cri, ni douleur.'"},{"q":"Quel matériau compose le mur de la Jérusalem céleste?","o":["De marbre blanc","De jaspe","De pierre de cristal","De perles"],"a":1,"e":"Apocalypse 21:12 et 21:18 précisent: 'Elle avait une grande et haute muraille... Et la construction de la muraille était du jaspe.'"},{"q":"De quoi est composée la rue de la Jérusalem céleste?","o":["D'argent pur comme du verre","D'or pur comme du verre transparent","De marbre poli","De pierres précieuses"],"a":1,"e":"Apocalypse 21:21 indique: 'Et la rue de la ville était d'or pur, comme du verre transparent.'"},{"q":"Combien de portes a la Jérusalem céleste et à quoi correspondent-elles?","o":["Sept portes pour les sept églises","Douze portes pour les douze tribus","Vingt-quatre portes pour les 24 vieillards","Quatre portes pour les quatre coins"],"a":1,"e":"Apocalypse 21:12 affirme: 'Elle avait une grande et haute muraille. Elle avait douze portes... et sur les portes étaient écrits les noms des douze tribus.'"},{"q":"Que n'existe-t-il pas dans la nouvelle Jérusalem?","o":["De temple","De soleil et de lune","De nuit","Tous ces éléments n'existent pas"],"a":3,"e":"Apocalypse 21:22-25 indique: 'Je ne vis point de temple... La ville n'a besoin ni du soleil ni de la lune... et il n'y aura plus de nuit.'"},{"q":"Qui permet l'entrée dans la Jérusalem céleste?","o":["Les douze apôtres","Les anges des portes","Seuls ceux inscrits au livre de vie de l'Agneau","Tous les êtres humains"],"a":2,"e":"Apocalypse 21:27 déclare: 'Il n'y entrera rien de souillé, ni celui qui se livre à l'abomination et au mensonge; il n'y entrera que ceux qui sont écrits dans le livre de vie de l'Agneau.'"}],"v":[{"a":false,"e":"Apocalypse 21:1 précise: 'Et la mer n'était plus', montrant que la nouvelle création ne connaît pas la mer."},{"a":false,"e":"Apocalypse 21:22 affirme: 'Je ne vis point de temple dans la ville; car le Seigneur Dieu Tout-Puissant et l'Agneau en sont le temple.'"},{"a":true,"e":"Apocalypse 21:23 déclare: 'La ville n'a besoin ni du soleil ni de la lune pour l'éclairer; car la gloire de Dieu l'éclaire, et l'Agneau en est la lampe.'"},{"a":false,"e":"Apocalypse 21:25 indique: 'Ses portes ne se fermeront point le jour, car il n'y aura point de nuit', signifiant qu'elles restent toujours ouvertes."},{"a":true,"e":"Apocalypse 21:14 affirme: 'La muraille de la ville avait douze fondements, et sur eux les douze noms des douze apôtres de l'Agneau.'"}]},"22":{"q":[{"q":"D'où sort le fleuve de la vie dans le chapitre 22?","o":["De l'arbre de vie","Du trône de Dieu et de l'Agneau","De la nouvelle Jérusalem","De la mer nouvelle"],"a":1,"e":"Apocalypse 22:1 indique: 'Et il me montra un fleuve d'eau de la vie, limpide comme du cristal, qui sortait du trône de Dieu et de l'Agneau.'"},{"q":"Combien de fruits porte l'arbre de la vie et à quelle fréquence?","o":["Un fruit par an","Douze fruits par mois","Un fruit chaque mois (donc 12 par an)","Fruits en permanence sans nombre"],"a":2,"e":"Apocalypse 22:2 affirme: 'L'arbre de la vie, qui porte douze fruits, rendant son fruit chaque mois.'"},{"q":"À quoi servent les feuilles de l'arbre de la vie?","o":["À la décoration de la cité","À la guérison des nations","À la nutrition éternelle","À symboliser la paix"],"a":1,"e":"Apocalypse 22:2 déclare: 'Ses feuilles servaient à la guérison des nations.'"},{"q":"Que dit Jésus au sujet de son retour au chapitre 22?","o":["Je reviendrai après mille ans","Voici, je viens bientôt","Je viens juger les nations","Je viendrai dans la nuée"],"a":1,"e":"Apocalypse 22:7 et 22:12 rapportent: 'Voici, je viens bientôt' et 'Je viens bientôt, et ma rétribution avec moi.'"},{"q":"Quel titre divin Jésus utilise-t-il pour se décrire?","o":["Le Lion de Juda","L'Alpha et l'Oméga","Le Fils du Très Haut","Le Roi des Rois"],"a":1,"e":"Apocalypse 22:13 déclare: 'Je suis l'Alpha et l'Oméga, le premier et le dernier, le commencement et la fin.'"},{"q":"Comment Jésus se décrit-il par rapport à David?","o":["Descendant de David","Serviteur de David","Le rejeton et la postérité de David","Roi après David"],"a":2,"e":"Apocalypse 22:16 affirme: 'Je suis le rejeton et la postérité de David, l'étoile brillante du matin.'"},{"q":"Qui répond 'Viens!' à l'annonce du retour de Jésus?","o":["L'ange","L'Esprit et l'épouse","Les vieillards","Tous les saints"],"a":1,"e":"Apocalypse 22:17 indique: 'L'Esprit et l'épouse disent: Viens!'"},{"q":"Quel avertissement Jean donne-t-il concernant ce livre?","o":["De ne pas le lire sans préparation","De ne rien y ajouter ni en retrancher","De le garder secret","De l'enseigner à tous"],"a":1,"e":"Apocalypse 22:18-19 avertit: 'Je le déclare à quiconque entend les paroles de la prophétie de ce livre: Si quelqu'un y ajoute quelque chose, Dieu ajoutera à son partage les fléaux décrits dans ce livre; et si quelqu'un retranche quelque chose des paroles du livre de cette prophétie, Dieu retranchera sa part du bois de la vie.'"}],"v":[{"a":false,"e":"Apocalypse 22:1 précise que le fleuve d'eau de la vie est 'limpide comme du cristal', indication de sa pureté et de sa nature spéciale."},{"a":false,"e":"Apocalypse 22:3 affirme: 'Il n'y aura plus d'anathème. Le trône de Dieu et de l'Agneau sera dans la ville.'"},{"a":true,"e":"Apocalypse 22:12 déclare: 'Voici, je viens bientôt, et ma rétribution avec moi, pour rendre à chacun selon ses œuvres.'"},{"a":false,"e":"Apocalypse 22:17 annonce: 'Que celui qui a soif vienne; que celui qui veut prenne de l'eau de la vie, gratuitement.'"},{"a":true,"e":"Apocalypse 22:21 conclut: 'Que la grâce du Seigneur Jésus soit avec tous les saints!'"}]}};
+</script>
+<script>
+// ===== CANVAS SETUP =====
+const cv=document.getElementById('c'),cx=cv.getContext('2d');
+let W,H,SCALE=1,GROUND_Y;
+function resize(){
+  const dpr=window.devicePixelRatio||1;
+  W=Math.min(window.innerWidth,500);H=window.innerHeight;
+  cv.width=W*dpr;cv.height=H*dpr;
+  cv.style.width=W+'px';cv.style.height=H+'px';
+  cx.setTransform(dpr,0,0,dpr,0,0);
+  SCALE=W/400;
+  GROUND_Y=H-80*SCALE;
+}
+resize();window.addEventListener('resize',resize);
+
+// ===== PIXEL ART CHARACTER =====
+const C_CYAN='#00f0ff',C_DARK='#0a1a2e',C_PINK='#ff2d75',C_WHITE='#e8e8ff',C_SKIN='#ffcc99',C_SHOE='#b44dff';
+// Each frame is an array of [x,y,color] in a 10x14 pixel grid
+// Pixel size on screen
+const PX=3*SCALE;
+
+// Running frame 1
+const FRAME_RUN1=[
+// Head
+[4,0,C_CYAN],[5,0,C_CYAN],[6,0,C_CYAN],
+[3,1,C_CYAN],[4,1,C_SKIN],[5,1,C_SKIN],[6,1,C_SKIN],[7,1,C_CYAN],
+[3,2,C_CYAN],[4,2,C_SKIN],[5,2,C_WHITE],[6,2,C_SKIN],[7,2,C_CYAN],
+// Body
+[4,3,C_CYAN],[5,3,C_CYAN],[6,3,C_CYAN],
+[3,4,C_PINK],[4,4,C_CYAN],[5,4,C_CYAN],[6,4,C_CYAN],[7,4,C_PINK],
+[4,5,C_CYAN],[5,5,C_CYAN],[6,5,C_CYAN],
+[4,6,C_CYAN],[5,6,C_CYAN],[6,6,C_CYAN],
+// Belt
+[4,7,C_PINK],[5,7,C_PINK],[6,7,C_PINK],
+// Legs - running pose 1
+[3,8,C_DARK],[4,8,C_DARK],[6,8,C_DARK],[7,8,C_DARK],
+[2,9,C_DARK],[3,9,C_DARK],[7,9,C_DARK],[8,9,C_DARK],
+[1,10,C_SHOE],[2,10,C_SHOE],[8,10,C_SHOE],[9,10,C_SHOE],
+];
+
+// Running frame 2
+const FRAME_RUN2=[
+[4,0,C_CYAN],[5,0,C_CYAN],[6,0,C_CYAN],
+[3,1,C_CYAN],[4,1,C_SKIN],[5,1,C_SKIN],[6,1,C_SKIN],[7,1,C_CYAN],
+[3,2,C_CYAN],[4,2,C_SKIN],[5,2,C_WHITE],[6,2,C_SKIN],[7,2,C_CYAN],
+[4,3,C_CYAN],[5,3,C_CYAN],[6,3,C_CYAN],
+[3,4,C_PINK],[4,4,C_CYAN],[5,4,C_CYAN],[6,4,C_CYAN],[7,4,C_PINK],
+[4,5,C_CYAN],[5,5,C_CYAN],[6,5,C_CYAN],
+[4,6,C_CYAN],[5,6,C_CYAN],[6,6,C_CYAN],
+[4,7,C_PINK],[5,7,C_PINK],[6,7,C_PINK],
+// Legs - running pose 2 (opposite)
+[5,8,C_DARK],[6,8,C_DARK],[4,8,C_DARK],[5,8,C_DARK],
+[5,9,C_DARK],[6,9,C_DARK],[3,9,C_DARK],[4,9,C_DARK],
+[5,10,C_SHOE],[6,10,C_SHOE],[2,10,C_SHOE],[3,10,C_SHOE],
+];
+
+// Jump frame
+const FRAME_JUMP=[
+[4,0,C_CYAN],[5,0,C_CYAN],[6,0,C_CYAN],
+[3,1,C_CYAN],[4,1,C_SKIN],[5,1,C_SKIN],[6,1,C_SKIN],[7,1,C_CYAN],
+[3,2,C_CYAN],[4,2,C_SKIN],[5,2,C_WHITE],[6,2,C_SKIN],[7,2,C_CYAN],
+// Arms up
+[2,3,C_PINK],[3,3,C_PINK],[4,3,C_CYAN],[5,3,C_CYAN],[6,3,C_CYAN],[7,3,C_PINK],[8,3,C_PINK],
+[4,4,C_CYAN],[5,4,C_CYAN],[6,4,C_CYAN],
+[4,5,C_CYAN],[5,5,C_CYAN],[6,5,C_CYAN],
+[4,6,C_CYAN],[5,6,C_CYAN],[6,6,C_CYAN],
+[4,7,C_PINK],[5,7,C_PINK],[6,7,C_PINK],
+// Legs tucked
+[3,8,C_DARK],[4,8,C_DARK],[6,8,C_DARK],[7,8,C_DARK],
+[3,9,C_SHOE],[4,9,C_SHOE],[6,9,C_SHOE],[7,9,C_SHOE],
+];
+
+// Slide frame (horizontal)
+const FRAME_SLIDE=[
+// Head sideways
+[1,8,C_CYAN],[2,8,C_CYAN],[3,8,C_CYAN],
+[1,9,C_SKIN],[2,9,C_SKIN],[3,9,C_SKIN],
+// Body horizontal
+[4,8,C_CYAN],[5,8,C_CYAN],[6,8,C_CYAN],[7,8,C_CYAN],
+[4,9,C_PINK],[5,9,C_CYAN],[6,9,C_CYAN],[7,9,C_PINK],
+// Legs stretched
+[8,8,C_DARK],[9,8,C_DARK],[10,8,C_DARK],
+[8,9,C_SHOE],[9,9,C_SHOE],[10,9,C_DARK],
+];
+
+// Crash frame
+const FRAME_CRASH=[
+[4,0,C_PINK],[5,0,C_PINK],[6,0,C_PINK],
+[3,1,C_PINK],[4,1,C_SKIN],[5,1,C_SKIN],[6,1,C_SKIN],[7,1,C_PINK],
+[3,2,C_PINK],[4,2,C_SKIN],[5,2,'#ff0000'],[6,2,C_SKIN],[7,2,C_PINK],
+[4,3,C_PINK],[5,3,C_PINK],[6,3,C_PINK],
+[3,4,C_CYAN],[4,4,C_PINK],[5,4,C_PINK],[6,4,C_PINK],[7,4,C_CYAN],
+[4,5,C_PINK],[5,5,C_PINK],[6,5,C_PINK],
+[4,6,C_PINK],[5,6,C_PINK],[6,6,C_PINK],
+[4,7,C_DARK],[5,7,C_DARK],[6,7,C_DARK],
+[2,8,C_DARK],[3,8,C_DARK],[7,8,C_DARK],[8,8,C_DARK],
+[1,9,C_SHOE],[2,9,C_SHOE],[8,9,C_SHOE],[9,9,C_SHOE],
+];
+
+function drawPixelArt(frame,x,y){
+  for(const p of frame){
+    cx.fillStyle=p[2];
+    cx.fillRect(x+p[0]*PX, y+p[1]*PX, PX, PX);
+  }
+}
+
+// ===== GAME STATE =====
+const ST={MENU:0,COUNTDOWN:1,RUNNING:2,QUIZ:3,GAMEOVER:4,VICTORY:5,TRANSITION:6};
+let state=ST.MENU;
+let lives,score,combo,dist,speed,zone,qIdx,qPool;
+let playerY,velY,isSliding,isJumping,isCrashing,crashTimer;
+let runFrame=0,runTimer=0;
+let obstacles=[],nextObstTime=0;
+let quizAfter=0; // distance until next quiz gate
+let stars=[];
+let mountains=[];
+let groundOff=0;
+let countNum=0,countTimer=0;
+let transTimer=0,transChap=null;
+let shakeX=0,shakeTimer=0;
+
+// Save
+let save=lsGet('apoc_r2')||{hi:0,runs:0,bestZone:0};
+
+// ===== INIT WORLD =====
+function initStars(){
+  stars=[];
+  for(let i=0;i<60;i++) stars.push({x:Math.random()*500,y:Math.random()*300,s:Math.random()*2+0.5,b:Math.random()});
+}
+function initMountains(){
+  mountains=[];
+  for(let i=0;i<8;i++) mountains.push({x:i*130,h:40+Math.random()*60,w:60+Math.random()*50,c:Math.random()>.5?'#0d0d25':'#12082a'});
+}
+initStars();initMountains();
+
+// ===== OBSTACLE TYPES =====
+// type: 'high' (jump over), 'low' (slide under), 'gate' (quiz)
+function spawnObstacle(type){
+  const o={type:type,x:W+20};
+  if(type==='high'){o.w=25*SCALE;o.h=35*SCALE;o.y=GROUND_Y-o.h;}
+  else if(type==='low'){o.w=40*SCALE;o.h=25*SCALE;o.y=GROUND_Y-65*SCALE;}
+  else if(type==='gate'){o.w=15*SCALE;o.h=80*SCALE;o.y=GROUND_Y-o.h;o.glow=0;}
+  return o;
+}
+
+// ===== INPUT =====
+let touchStartY=0,touchStartX=0,touchStartTime=0;
+let inputJump=false,inputSlide=false;
+
+document.addEventListener('touchstart',function(e){
+  e.preventDefault();
+  const t=e.touches[0];
+  touchStartY=t.clientY;touchStartX=t.clientX;touchStartTime=Date.now();
+  // Tap = jump in running state
+  if(state===ST.RUNNING&&!isJumping&&!isSliding&&!isCrashing) inputJump=true;
+},{passive:false});
+
+document.addEventListener('touchmove',function(e){e.preventDefault()},{passive:false});
+
+document.addEventListener('touchend',function(e){
+  e.preventDefault();
+  const dt=Date.now()-touchStartTime;
+  if(e.changedTouches.length>0){
+    const dy=e.changedTouches[0].clientY-touchStartY;
+    if(dy>40&&dt<400){inputSlide=true;inputJump=false;} // Swipe down
+  }
+  // Menu / GameOver taps
+  if(state===ST.MENU||state===ST.GAMEOVER||state===ST.VICTORY){
+    handleMenuTap(e.changedTouches[0]);
+  }
+},{passive:false});
+
+// Keyboard
+document.addEventListener('keydown',function(e){
+  if(e.code==='ArrowUp'||e.code==='Space'){e.preventDefault();if(state===ST.RUNNING&&!isJumping&&!isSliding&&!isCrashing)inputJump=true;}
+  if(e.code==='ArrowDown'){e.preventDefault();if(state===ST.RUNNING&&!isJumping&&!isSliding&&!isCrashing)inputSlide=true;}
+  if(e.code==='Enter'){
+    if(state===ST.MENU)startGame();
+    else if(state===ST.GAMEOVER||state===ST.VICTORY)startGame();
+  }
+});
+
+// Click for desktop
+cv.addEventListener('click',function(e){
+  const rect=cv.getBoundingClientRect();
+  const x=e.clientX-rect.left,y=e.clientY-rect.top;
+  if(state===ST.MENU||state===ST.GAMEOVER||state===ST.VICTORY){
+    handleMenuTap({clientX:e.clientX,clientY:e.clientY});
+  }
+});
+
+function handleMenuTap(touch){
+  // Check if tapped play button area (center of screen)
+  const cy_pos=H/2+30*SCALE;
+  if(touch.clientY>cy_pos-40&&touch.clientY<cy_pos+40){
+    if(state===ST.MENU)startGame();
+    else if(state===ST.GAMEOVER||state===ST.VICTORY)startGame();
+  }
+  // Endless button below
+  const ey=cy_pos+70*SCALE;
+  if(state===ST.MENU&&touch.clientY>ey-30&&touch.clientY<ey+30){
+    startGame(true);
+  }
+}
+
+// ===== GAME START =====
+let isEndless=false;
+function startGame(endless){
+  isEndless=!!endless;
+  lives=3;score=0;combo=0;dist=0;speed=3*SCALE;
+  zone=0;qIdx=0;qPool=[];
+  playerY=GROUND_Y;velY=0;isSliding=false;isJumping=false;isCrashing=false;
+  obstacles=[];nextObstTime=60;quizAfter=800+Math.random()*400;
+  runFrame=0;runTimer=0;crashTimer=0;
+  state=ST.COUNTDOWN;countNum=3;countTimer=50;
+}
+
+// ===== QUIZ =====
+let quizQ=null,quizAnswered=false,quizTimer=0,quizTimerMax=0;
+let quizCorrectInZone=0,quizTotalInZone=0;
+
+function buildQuizPool(){
+  zone++;
+  if(zone>22&&!isEndless){state=ST.VICTORY;endGame(true);return false;}
+  const chIdx=isEndless?((zone-1)%22):zone-1;
+  const ch=CHAPS[chIdx];
+  const chId=ch.id;
+  qPool=[];
+  if(typeof QD!=='undefined'&&QD[chId]){
+    const d=QD[chId];
+    if(d.q)d.q.forEach(x=>qPool.push({type:'qcm',q:x.q,o:x.o,a:x.a,e:x.e}));
+    if(d.v)d.v.forEach(x=>qPool.push({type:'vf',s:x.s,a:x.a,e:x.e}));
+    qPool.sort(()=>Math.random()-0.5);
+    qPool=qPool.slice(0,4);
+  }
+  qIdx=0;quizCorrectInZone=0;quizTotalInZone=0;
+  // Show transition
+  transChap=ch;transTimer=90;state=ST.TRANSITION;
+  return true;
+}
+
+function showNextQuiz(){
+  if(qIdx>=qPool.length){
+    // Zone complete, resume running
+    quizAfter=600+Math.random()*400+zone*30;
+    state=ST.RUNNING;
+    return;
+  }
+  quizQ=qPool[qIdx];quizAnswered=false;
+  quizTimerMax=quizQ.type==='qcm'?13:11;
+  quizTimer=quizTimerMax;
+  state=ST.QUIZ;
+  renderQuizDOM();
+}
+
+function renderQuizDOM(){
+  const ov=document.getElementById('quiz-overlay');
+  const q=quizQ;
+  const num=qIdx+1,tot=qPool.length;
+  let html='<div class="qz-timer" id="qz-tm">'+Math.ceil(quizTimer)+'</div>';
+  html+='<div class="qz-type">'+(q.type==='qcm'?'QCM':'Vrai ou Faux')+'</div>';
+  html+='<div class="qz-counter">Question '+num+' / '+tot+' — Zone '+zone+'</div>';
+  html+='<div class="qz-text">'+(q.type==='qcm'?q.q:q.s)+'</div>';
+  html+='<div class="qz-opts" id="qz-opts">';
+  if(q.type==='qcm'){
+    q.o.forEach(function(opt,i){
+      html+='<button class="qz-opt" onclick="answerQuiz('+i+')">'+opt+'</button>';
+    });
+  }else{
+    html+='<button class="qz-opt" onclick="answerQuiz(true)" style="text-align:center;font-weight:bold;color:var(--green)">✓ VRAI</button>';
+    html+='<button class="qz-opt" onclick="answerQuiz(false)" style="text-align:center;font-weight:bold;color:var(--pink)">✗ FAUX</button>';
+  }
+  html+='</div><div id="qz-fb"></div>';
+  ov.innerHTML=html;
+  ov.classList.add('show');
+}
+
+function answerQuiz(ans){
+  if(quizAnswered)return;
+  quizAnswered=true;
+  const q=quizQ;
+  const correct=(q.type==='qcm')?(ans===q.a):(ans===q.a);
+  const btns=document.querySelectorAll('#qz-opts .qz-opt');
+  btns.forEach(b=>b.disabled=true);
+
+  if(q.type==='qcm'){
+    btns[q.a].classList.add('correct');
+    if(!correct){
+      // Find clicked button
+      btns.forEach((b,i)=>{if(i===ans)b.classList.add('wrong')});
+    }
+  }else{
+    if(correct){
+      btns.forEach(b=>{if((q.a===true&&b.textContent.includes('VRAI'))||(q.a===false&&b.textContent.includes('FAUX')))b.classList.add('correct')});
+    }else{
+      btns.forEach(b=>{
+        if((ans===true&&b.textContent.includes('VRAI'))||(ans===false&&b.textContent.includes('FAUX')))b.classList.add('wrong');
+        if((q.a===true&&b.textContent.includes('VRAI'))||(q.a===false&&b.textContent.includes('FAUX')))b.classList.add('correct');
+      });
+    }
+  }
+
+  // Show explanation
+  const expl=q.e||'';
+  document.getElementById('qz-fb').innerHTML='<div class="qz-expl '+(correct?'ok':'ko')+'">'+(correct?'✓ ':'✗ ')+expl+'</div>';
+
+  if(correct){
+    combo++;quizCorrectInZone++;
+    const multi=combo>=8?4:combo>=5?3:combo>=3?2:1;
+    score+=10*multi;
+    dist+=50;
+  }else{
+    combo=0;lives--;dist+=20;
+    shakeTimer=15;
+    if(lives<=0){
+      setTimeout(function(){
+        document.getElementById('quiz-overlay').classList.remove('show');
+        state=ST.GAMEOVER;endGame(false);
+      },1500);
+      return;
+    }
+  }
+  quizTotalInZone++;
+  setTimeout(function(){
+    document.getElementById('quiz-overlay').classList.remove('show');
+    qIdx++;
+    showNextQuiz();
+  },1800);
+}
+// Make global
+window.answerQuiz=answerQuiz;
+
+function quizTimeout(){
+  answerQuiz(quizQ.type==='qcm'?-1:null);
+}
+
+function endGame(victory){
+  save.runs++;
+  if(score>save.hi){save.hi=score;save.bestZone=zone;}
+  lsSet('apoc_r2',save);
+}
+
+// ===== DRAW FUNCTIONS =====
+function drawBG(){
+  // Sky gradient
+  const g=cx.createLinearGradient(0,0,0,GROUND_Y);
+  g.addColorStop(0,'#050520');g.addColorStop(0.5,'#0a0a2e');g.addColorStop(1,'#12082a');
+  cx.fillStyle=g;cx.fillRect(0,0,W,H);
+
+  // Stars
+  for(const s of stars){
+    const blink=Math.sin(Date.now()*0.002+s.b*10)*0.3+0.7;
+    cx.globalAlpha=blink*0.6;
+    cx.fillStyle=s.b>0.7?'#00f0ff':s.b>0.4?'#b44dff':'#ffffff';
+    cx.fillRect(s.x*SCALE,s.y*SCALE,s.s*SCALE,s.s*SCALE);
+    s.x-=speed*0.15;if(s.x<-5)s.x=500;
+  }
+  cx.globalAlpha=1;
+
+  // Mountains
+  for(const m of mountains){
+    cx.fillStyle=m.c;
+    cx.beginPath();
+    const mx=m.x*SCALE,my=GROUND_Y;
+    cx.moveTo(mx,my);cx.lineTo(mx+m.w*SCALE/2,my-m.h*SCALE);cx.lineTo(mx+m.w*SCALE,my);
+    cx.fill();
+    m.x-=speed*0.3;if(m.x<-100){m.x=550;m.h=40+Math.random()*60;}
+  }
+
+  // Ground
+  cx.fillStyle='#0d0d20';
+  cx.fillRect(0,GROUND_Y,W,H-GROUND_Y);
+  // Grid lines
+  cx.strokeStyle='rgba(0,240,255,0.12)';cx.lineWidth=1;
+  groundOff=(groundOff+speed)%(20*SCALE);
+  for(let x=-groundOff;x<W;x+=20*SCALE){
+    cx.beginPath();cx.moveTo(x,GROUND_Y);cx.lineTo(x,H);cx.stroke();
+  }
+  cx.strokeStyle='rgba(0,240,255,0.18)';
+  cx.beginPath();cx.moveTo(0,GROUND_Y);cx.lineTo(W,GROUND_Y);cx.stroke();
+  for(let y=GROUND_Y+20*SCALE;y<H;y+=20*SCALE){
+    cx.strokeStyle='rgba(0,240,255,0.06)';
+    cx.beginPath();cx.moveTo(0,y);cx.lineTo(W,y);cx.stroke();
+  }
+}
+
+function drawPlayer(){
+  const px=60*SCALE+shakeX;
+  let frame;
+  if(isCrashing){frame=FRAME_CRASH;}
+  else if(isSliding){frame=FRAME_SLIDE;}
+  else if(isJumping){frame=FRAME_JUMP;}
+  else{frame=runFrame===0?FRAME_RUN1:FRAME_RUN2;}
+
+  const charH=isSliding?10*PX:11*PX;
+  const py=isSliding?GROUND_Y-charH:playerY-charH;
+
+  // Glow effect
+  cx.shadowColor='#00f0ff';cx.shadowBlur=10*SCALE;
+  drawPixelArt(frame,px,py);
+  cx.shadowBlur=0;
+}
+
+function drawObstacles(){
+  for(const o of obstacles){
+    if(o.type==='high'){
+      // Neon wall
+      cx.fillStyle='rgba(255,45,117,0.15)';
+      cx.fillRect(o.x,o.y,o.w,o.h);
+      cx.strokeStyle='#ff2d75';cx.lineWidth=2;
+      cx.strokeRect(o.x,o.y,o.w,o.h);
+      // Danger stripes
+      cx.fillStyle='rgba(255,45,117,0.4)';
+      for(let i=0;i<o.h;i+=8*SCALE){
+        cx.fillRect(o.x,o.y+i,o.w,3*SCALE);
+      }
+    }else if(o.type==='low'){
+      // Overhead barrier
+      cx.fillStyle='rgba(180,77,255,0.15)';
+      cx.fillRect(o.x,o.y,o.w,o.h);
+      cx.strokeStyle='#b44dff';cx.lineWidth=2;
+      cx.strokeRect(o.x,o.y,o.w,o.h);
+      // Warning line
+      cx.fillStyle='rgba(180,77,255,0.5)';
+      cx.fillRect(o.x,o.y+o.h-2*SCALE,o.w,2*SCALE);
+    }else if(o.type==='gate'){
+      // Quiz gate — glowing portal
+      o.glow=(o.glow+0.05)%6.28;
+      const gl=Math.sin(o.glow)*0.3+0.7;
+      cx.fillStyle='rgba(0,240,255,'+(0.05*gl)+')';
+      cx.fillRect(o.x-5*SCALE,GROUND_Y-85*SCALE,o.w+10*SCALE,85*SCALE);
+      cx.strokeStyle='rgba(0,240,255,'+gl+')';cx.lineWidth=3;
+      cx.strokeRect(o.x,GROUND_Y-80*SCALE,o.w,80*SCALE);
+      // ? symbol
+      cx.fillStyle='rgba(0,240,255,'+gl+')';
+      cx.font='bold '+(24*SCALE)+'px sans-serif';cx.textAlign='center';
+      cx.fillText('?',o.x+o.w/2,GROUND_Y-35*SCALE);
+      cx.textAlign='left';
+    }
+  }
+}
+
+function drawHUD(){
+  // Hearts
+  cx.font=(16*SCALE)+'px sans-serif';
+  for(let i=0;i<3;i++){
+    cx.globalAlpha=i<lives?1:0.2;
+    cx.fillText('❤️',10*SCALE+i*22*SCALE,25*SCALE);
+  }
+  cx.globalAlpha=1;
+  // Score
+  cx.fillStyle='#ffe600';cx.font='bold '+(16*SCALE)+'px sans-serif';
+  cx.textAlign='right';
+  cx.fillText(score+' pts',W-10*SCALE,25*SCALE);
+  // Distance
+  cx.fillStyle='#5a5a8a';cx.font=(11*SCALE)+'px sans-serif';
+  cx.fillText(Math.floor(dist)+' m',W-10*SCALE,42*SCALE);
+  // Zone
+  cx.textAlign='center';
+  cx.fillStyle='#b44dff';cx.font=(10*SCALE)+'px sans-serif';
+  cx.fillText('ZONE '+zone,W/2,15*SCALE);
+  if(zone>0&&zone<=22){
+    cx.fillStyle='#00f0ff';cx.font='bold '+(12*SCALE)+'px sans-serif';
+    cx.fillText(CHAPS[Math.min(zone-1,21)].t,W/2,30*SCALE);
+  }
+  // Combo
+  if(combo>=3){
+    const multi=combo>=8?4:combo>=5?3:combo>=3?2:1;
+    cx.fillStyle='#ffe600';cx.font='bold '+(13*SCALE)+'px sans-serif';
+    cx.fillText('🔥 x'+multi+' COMBO',W/2,48*SCALE);
+  }
+  cx.textAlign='left';
+}
+
+function drawMenu(){
+  drawBG();
+  // Title
+  cx.textAlign='center';
+  cx.font='bold '+(32*SCALE)+'px sans-serif';
+  cx.fillStyle='#00f0ff';
+  cx.shadowColor='#00f0ff';cx.shadowBlur=20;
+  cx.fillText('APOCALYPSE',W/2,H*0.22);
+  cx.shadowBlur=0;
+  cx.font='bold '+(16*SCALE)+'px sans-serif';
+  cx.fillStyle='#b44dff';
+  cx.fillText('RUNNER  2D',W/2,H*0.22+25*SCALE);
+
+  // Character preview
+  const previewY=H*0.33;
+  drawPixelArt(Math.floor(Date.now()/300)%2===0?FRAME_RUN1:FRAME_RUN2,W/2-5*PX,previewY);
+
+  // Play button
+  const btnY=H/2+30*SCALE;
+  cx.strokeStyle='#00f0ff';cx.lineWidth=2;
+  cx.strokeRect(W/2-80*SCALE,btnY-22*SCALE,160*SCALE,44*SCALE);
+  cx.fillStyle='rgba(0,240,255,0.08)';
+  cx.fillRect(W/2-80*SCALE,btnY-22*SCALE,160*SCALE,44*SCALE);
+  cx.fillStyle='#00f0ff';cx.font='bold '+(15*SCALE)+'px sans-serif';
+  cx.fillText('▶  JOUER',W/2,btnY+6*SCALE);
+
+  // Endless button
+  const eY=btnY+60*SCALE;
+  cx.strokeStyle='#ff2d75';cx.lineWidth=2;
+  cx.strokeRect(W/2-80*SCALE,eY-22*SCALE,160*SCALE,44*SCALE);
+  cx.fillStyle='rgba(255,45,117,0.08)';
+  cx.fillRect(W/2-80*SCALE,eY-22*SCALE,160*SCALE,44*SCALE);
+  cx.fillStyle='#ff2d75';cx.font='bold '+(14*SCALE)+'px sans-serif';
+  cx.fillText('⚡  ENDLESS',W/2,eY+6*SCALE);
+
+  // Controls
+  cx.fillStyle='#5a5a8a';cx.font=(10*SCALE)+'px sans-serif';
+  cx.fillText('Tap = Sauter  •  Swipe ↓ = Glisser',W/2,eY+55*SCALE);
+  cx.fillText('PC: ↑ = Sauter  •  ↓ = Glisser',W/2,eY+72*SCALE);
+
+  // High score
+  if(save.hi>0){
+    cx.fillStyle='#ffe600';cx.font=(12*SCALE)+'px sans-serif';
+    cx.fillText('🏆 Record: '+save.hi+' pts — Zone '+save.bestZone,W/2,H-40*SCALE);
+  }
+  cx.textAlign='left';
+}
+
+function drawCountdown(){
+  drawBG();drawPlayer();
+  cx.textAlign='center';
+  if(countNum>0){
+    cx.font='bold '+(80*SCALE)+'px sans-serif';
+    cx.fillStyle='#00f0ff';cx.shadowColor='#00f0ff';cx.shadowBlur=30;
+    cx.fillText(countNum,W/2,H/2);cx.shadowBlur=0;
+  }else{
+    cx.font='bold '+(50*SCALE)+'px sans-serif';
+    cx.fillStyle='#39ff14';cx.shadowColor='#39ff14';cx.shadowBlur=30;
+    cx.fillText('GO!',W/2,H/2);cx.shadowBlur=0;
+  }
+  cx.textAlign='left';
+}
+
+function drawTransition(){
+  drawBG();
+  cx.textAlign='center';
+  const ch=transChap;
+  cx.font=(40*SCALE)+'px sans-serif';
+  cx.fillText(ch.e,W/2,H/2-35*SCALE);
+  cx.fillStyle='#b44dff';cx.font=(12*SCALE)+'px sans-serif';
+  cx.fillText('ZONE '+zone,W/2,H/2+5*SCALE);
+  cx.fillStyle='#00f0ff';cx.font='bold '+(18*SCALE)+'px sans-serif';
+  cx.shadowColor='#00f0ff';cx.shadowBlur=15;
+  cx.fillText(ch.t,W/2,H/2+35*SCALE);cx.shadowBlur=0;
+  cx.textAlign='left';
+}
+
+function drawGameOver(){
+  drawBG();
+  cx.textAlign='center';
+  cx.font=(35*SCALE)+'px sans-serif';
+  cx.fillText(state===ST.VICTORY?'👑':'💀',W/2,H*0.2);
+  cx.font='bold '+(30*SCALE)+'px sans-serif';
+  cx.fillStyle=state===ST.VICTORY?'#00f0ff':'#ff2d75';
+  cx.shadowColor=cx.fillStyle;cx.shadowBlur=20;
+  cx.fillText(state===ST.VICTORY?'VICTOIRE!':'GAME OVER',W/2,H*0.32);
+  cx.shadowBlur=0;
+
+  cx.fillStyle='#ffe600';cx.font='bold '+(20*SCALE)+'px sans-serif';
+  cx.fillText(score+' pts',W/2,H*0.42);
+  cx.fillStyle='#5a5a8a';cx.font=(13*SCALE)+'px sans-serif';
+  cx.fillText('📏 '+Math.floor(dist)+' m  •  Zone '+zone,W/2,H*0.49);
+  if(zone>0)cx.fillText(CHAPS[Math.min(zone-1,21)].t,W/2,H*0.54);
+
+  cx.fillStyle=score>=save.hi?'#39ff14':'#ffe600';cx.font='bold '+(13*SCALE)+'px sans-serif';
+  cx.fillText(score>=save.hi&&score>0?'🎉 NOUVEAU RECORD!':'🏆 Record: '+save.hi,W/2,H*0.62);
+
+  // Replay button
+  const btnY=H*0.72;
+  cx.strokeStyle='#00f0ff';cx.lineWidth=2;
+  cx.strokeRect(W/2-80*SCALE,btnY-22*SCALE,160*SCALE,44*SCALE);
+  cx.fillStyle='rgba(0,240,255,0.08)';
+  cx.fillRect(W/2-80*SCALE,btnY-22*SCALE,160*SCALE,44*SCALE);
+  cx.fillStyle='#00f0ff';cx.font='bold '+(15*SCALE)+'px sans-serif';
+  cx.fillText('↻  REJOUER',W/2,btnY+6*SCALE);
+  cx.textAlign='left';
+}
+
+// ===== UPDATE =====
+function update(){
+  if(state===ST.COUNTDOWN){
+    countTimer--;
+    if(countTimer<=0){
+      if(countNum>0){countNum--;countTimer=50;}
+      else{
+        state=ST.RUNNING;
+        if(!buildQuizPool())return; // sets state to TRANSITION
+      }
+    }
+    return;
+  }
+
+  if(state===ST.TRANSITION){
+    transTimer--;
+    if(transTimer<=0){
+      state=ST.RUNNING;
+    }
+    return;
+  }
+
+  if(state===ST.QUIZ){
+    if(!quizAnswered){
+      quizTimer-=1/60;
+      // Update timer display
+      const tm=document.getElementById('qz-tm');
+      if(tm){
+        tm.textContent=Math.ceil(Math.max(0,quizTimer));
+        tm.className='qz-timer'+(quizTimer<3?' danger':quizTimer<6?' warn':'');
+      }
+      if(quizTimer<=0)quizTimeout();
+    }
+    return;
+  }
+
+  if(state!==ST.RUNNING)return;
+
+  // Speed increases with distance
+  speed=(3+dist*0.002)*SCALE;
+
+  // Shake
+  if(shakeTimer>0){shakeTimer--;shakeX=(Math.random()-0.5)*6*SCALE;}
+  else shakeX=0;
+
+  // Player animation
+  runTimer++;
+  if(runTimer>10){runTimer=0;runFrame=1-runFrame;}
+
+  // Handle input
+  if(inputJump&&!isJumping&&!isSliding&&!isCrashing){
+    isJumping=true;velY=-12*SCALE;
+    inputJump=false;
+  }
+  if(inputSlide&&!isJumping&&!isSliding&&!isCrashing){
+    isSliding=true;
+    setTimeout(function(){isSliding=false;},500);
+    inputSlide=false;
+  }
+  inputJump=false;inputSlide=false;
+
+  // Gravity
+  if(isJumping){
+    playerY+=velY;velY+=0.7*SCALE;
+    if(playerY>=GROUND_Y){playerY=GROUND_Y;isJumping=false;velY=0;}
+  }else{
+    playerY=GROUND_Y;
+  }
+
+  // Crash recovery
+  if(isCrashing){
+    crashTimer--;
+    if(crashTimer<=0){isCrashing=false;}
+    return; // Don't move obstacles while crashing
+  }
+
+  // Distance
+  dist+=speed*0.15;
+
+  // Spawn obstacles
+  nextObstTime-=speed;
+  if(nextObstTime<=0){
+    // Check if it's time for a quiz gate
+    if(dist>=quizAfter){
+      obstacles.push(spawnObstacle('gate'));
+      nextObstTime=200;
+    }else{
+      const r=Math.random();
+      obstacles.push(spawnObstacle(r<0.5?'high':'low'));
+      nextObstTime=80+Math.random()*120;
+    }
+  }
+
+  // Move obstacles & check collision
+  const px=60*SCALE,pW=10*PX,pH=isSliding?5*PX:11*PX;
+  const pY=isSliding?GROUND_Y-pH:playerY-11*PX;
+  const pRight=px+pW,pBottom=pY+pH;
+
+  for(let i=obstacles.length-1;i>=0;i--){
+    const o=obstacles[i];
+    o.x-=speed;
+    if(o.x+o.w<0){obstacles.splice(i,1);continue;}
+
+    // Collision check (simple AABB)
+    if(o.x<pRight&&o.x+o.w>px&&o.y<pBottom&&o.y+o.h>pY){
+      if(o.type==='gate'){
+        obstacles.splice(i,1);
+        // Start quiz
+        showNextQuiz();
+        return;
+      }else{
+        // Hit obstacle
+        obstacles.splice(i,1);
+        combo=0;lives--;
+        isCrashing=true;crashTimer=40;
+        shakeTimer=15;
+        if(lives<=0){
+          setTimeout(function(){state=ST.GAMEOVER;endGame(false);},800);
+        }
+        return;
+      }
+    }
+  }
+}
+
+// ===== MAIN LOOP =====
+function loop(){
+  update();
+
+  // Draw based on state
+  if(state===ST.MENU){drawMenu();}
+  else if(state===ST.COUNTDOWN){drawCountdown();}
+  else if(state===ST.TRANSITION){drawTransition();}
+  else if(state===ST.RUNNING||state===ST.QUIZ){
+    cx.save();
+    if(shakeX)cx.translate(shakeX,0);
+    drawBG();drawObstacles();drawPlayer();drawHUD();
+    cx.restore();
+  }
+  else if(state===ST.GAMEOVER||state===ST.VICTORY){drawGameOver();}
+
+  requestAnimationFrame(loop);
+}
+
+// ===== START =====
+loop();
+</script>
+</body>
+</html>
